@@ -9,27 +9,14 @@ const SEVERITY = { Critical: "Kritik", Medium: "Orta", Low: "Düşük" };
 const SEVERITY_ICON = { Critical: "alert", Medium: "info", Low: "help" };
 const EVIDENCE_KINDS = ["MissingEvidence", "AuditorRejected"];
 
-// PCI DSS v4.0.1 resmi 6 ana hedef eşlemesi
-const GOAL_OF = {
-  1: "Ağ Güvenliği", 2: "Ağ Güvenliği",
-  3: "Veri Koruma", 4: "Veri Koruma",
-  5: "Zaafiyet Yönetimi", 6: "Zaafiyet Yönetimi",
-  7: "Erişim Kontrolü", 8: "Erişim Kontrolü", 9: "Erişim Kontrolü",
-  10: "İzleme ve Test", 11: "İzleme ve Test",
-  12: "Güvenlik Politikası",
-};
-
-// Renk: kritik eksik varsa kırmızı, eksik varsa sarı, hiç eksik yoksa yeşil
 const level = (open, critical) => (critical > 0 ? "bad" : open > 0 ? "mid" : "good");
 
-// Tek bir eksik bile kaldıysa denetime hazır sayılmaz
 function verdict(open, critical) {
-  if (critical > 0) return { cls: "bad", icon: "alert", text: "Denetime hazır değil", sub: `${critical} kritik eksik kapatılmalı` };
-  if (open > 0) return { cls: "mid", icon: "info", text: "Denetime hazır değil", sub: `${open} açık gereksinim tamamlanmalı` };
-  return { cls: "good", icon: "checkCircle", text: "Denetime hazır", sub: "Kapsamdaki tüm geçerli gereksinimler karşılandı" };
+  if (critical > 0) return { cls: "bad", icon: "alert", text: "Denetime hazır değil", sub: `${critical} kritik eksik var` };
+  if (open > 0) return { cls: "mid", icon: "info", text: "Denetime hazır değil", sub: `${open} eksik kapatılmalı` };
+  return { cls: "good", icon: "checkCircle", text: "Denetime hazır", sub: "Tüm geçerli gereksinimler tamam" };
 }
 
-// Sayı açılışta 0'dan sayarak gelir
 function useCountUp(target) {
   const [v, setV] = useState(0);
   useEffect(() => {
@@ -51,28 +38,26 @@ function OpenCount({ data, critical }) {
   const applicable = data.total - data.notApplicable;
   return (
     <div className={`open-count ${level(data.open, critical)}`}>
-      <span className="open-lbl">{data.open === 0 ? "Açık Bulgu Durumu" : "Açık Gereksinim Sayısı"}</span>
       <div className="open-num-row">
         <span className="open-num">{shown}</span>
-        <span className="open-unit">{data.open === 0 ? "eksik yok" : "eksik"}</span>
+        <span className="open-unit">{data.open === 0 ? "eksik yok" : "eksik gereksinim"}</span>
       </div>
       <span className="open-sub">
-        {applicable} geçerli gereksinimden <b>{data.complete}</b> tanesi tamam
+        {applicable} gereksinimden <b>{data.complete}</b> tanesi tamam
         {data.notApplicable > 0 && <> · {data.notApplicable} uygulanamaz</>}
       </span>
     </div>
   );
 }
 
-function Kpi({ icon, tone, value, total, label, sub }) {
+function Kpi({ icon, tone, value, total, label }) {
   return (
     <div className={`kpi ${tone}`}>
       <div className="kpi-top">
         <span className="kpi-label">{label}</span>
         <span className="kpi-icon"><Icon name={icon} size={17} /></span>
       </div>
-      <div className="kpi-value">{value}{total !== undefined && <small>/ {total}</small>}</div>
-      {sub && <span className="kpi-sub">{sub}</span>}
+      <div className="kpi-value">{value}{total !== undefined && <small>/{total}</small>}</div>
     </div>
   );
 }
@@ -89,10 +74,10 @@ export default function Gap() {
 
   if (error.includes("Kapsam")) return (
     <section>
-      <PageHeader eyebrow="Aşama 04 / 04 · Hazırlık Özeti" title="Gap Analizi" />
+      <PageHeader title="Gap Analizi" />
       <div className="card empty-state-card">
-        <span className="empty-state-icon"><Icon name="chart" size={24} /></span>
-        <h3>Gap analizi için önce kapsam belirlenmeli</h3>
+        <span className="empty-state-icon"><Icon name="chart" size={22} /></span>
+        <h3>Önce kapsamınızı belirleyin</h3>
         <p className="muted">Gap analizi, SAQ tipinize göre sorulan gereksinimlere verdiğiniz beyanlardan hesaplanır.</p>
         <Link to="/scope"><button>Kapsam Belirlemeye Git <Icon name="arrowRight" size={16} /></button></Link>
       </div>
@@ -121,15 +106,11 @@ export default function Gap() {
 
   return (
     <section>
-      <PageHeader eyebrow={`Aşama 04 / 04 · SAQ ${SAQ_LABEL[data.saqType]} Uyum Komuta Merkezi`} title="Gap Analizi"
-        subtitle="Beyanlarınız, yüklenen kanıtlarınız ve denetçi kararlarından anlık hesaplanır. Bir eksiği kapattığınızda sayılar hemen güncellenir.">
-        <button className="ghost sm" onClick={() => nav("/auditors")}>
-          <Icon name="users" size={15} /> Denetçi Paylaşımı
-        </button>
-      </PageHeader>
+      <PageHeader title="Gap Analizi" badge={`SAQ ${SAQ_LABEL[data.saqType]}`}
+        subtitle="Beyanlarınız, kanıtlarınız ve denetçi kararlarından anlık hesaplanır." />
 
       <div className="gap-top">
-        <div className={`card score-card tone-${v.cls}`}>
+        <div className="card score-card">
           <OpenCount data={data} critical={critical} />
           <div className={`verdict ${v.cls}`}>
             <Icon name={v.icon} size={18} />
@@ -137,29 +118,26 @@ export default function Gap() {
           </div>
           {data.auditorApproved + data.auditorRejected > 0 && (
             <div className="auditor-line">
-              <Icon name="shield" size={14} /> Denetçi incelemesi: <b className="ok-text">{data.auditorApproved} onaylı</b>
+              <Icon name="shield" size={14} /> Denetçi: <b className="ok-text">{data.auditorApproved} onaylı</b>
               {data.auditorRejected > 0 && <> · <b className="error-text">{data.auditorRejected} reddedilen</b></>}
             </div>
           )}
         </div>
 
         <div className="kpis">
-          <Kpi icon="checkCircle" tone="good" value={data.inPlace} total={data.total} label="Uygulanan kontrol" sub="Beyan edilen aktif kontroller" />
-          <Kpi icon="alert" tone="bad" value={critical} label="Kritik bulgu" sub="Uygulanmayan veya reddedilen" />
-          <Kpi icon="fileX" tone="mid" value={data.missingEvidence} label="Eksik kanıt" sub="Beyanı olup belgesi yüklenmeyen" />
-          <Kpi icon="help" tone="neutral" value={data.total - data.answered} label="Cevaplanmamış" sub="Henüz beyan verilmemiş soru" />
+          <Kpi icon="checkCircle" tone="good" value={data.inPlace} total={data.total} label="Uygulanan kontrol" />
+          <Kpi icon="alert" tone="bad" value={critical} label="Kritik bulgu" />
+          <Kpi icon="fileX" tone="mid" value={data.missingEvidence} label="Eksik kanıt" />
+          <Kpi icon="help" tone="neutral" value={data.total - data.answered} label="Cevaplanmamış" />
         </div>
       </div>
 
       <div className="section-head">
-        <div>
-          <h2>12 PCI DSS Gereksinim Matrisi</h2>
-          <p className="muted small">İlgili bölümün bulgularını süzmek için bir kutuya tıklayın.</p>
-        </div>
+        <h2>Bölümlere göre durum</h2>
         <div className="legend">
-          <span><i className="good" />Eksik yok</span>
+          <span><i className="good" />Tamam</span>
           <span><i className="mid" />Eksik var</span>
-          <span><i className="bad" />Kritik eksik var</span>
+          <span><i className="bad" />Kritik eksik</span>
         </div>
       </div>
 
@@ -169,28 +147,24 @@ export default function Gap() {
           if (!s) return (
             <div key={n} className="cell out" title="Bu SAQ kapsamında değil">
               <div className="cell-top">
-                <span className="cell-no">BÖLÜM {n}</span>
+                <span className="cell-no">{n}</span>
                 <span className="cell-score">Kapsam dışı</span>
               </div>
               <span className="cell-name">{name}</span>
-              <span className="cell-goal">{GOAL_OF[n]}</span>
             </div>
           );
           const active = section === s.section;
           const appCount = s.total - s.notApplicable;
           return (
             <button key={n} className={`cell ${level(s.open, s.criticalCount)} ${active ? "active" : ""}`}
-              onClick={() => setSection(active ? null : s.section)} title={`${s.total} gereksinim · eksikleri süzmek için tıklayın`}>
+              onClick={() => setSection(active ? null : s.section)}>
               <div className="cell-top">
-                <span className="cell-no">BÖLÜM {n}</span>
+                <span className="cell-no">{n}</span>
                 <span className="cell-score">{s.open === 0 ? "Tamam" : `${s.open} eksik`}</span>
               </div>
               <span className="cell-name">{name}</span>
-              <div className="cell-foot">
-                <span className="cell-count">{s.complete}/{appCount} tamam</span>
-                <span className="cell-goal">{GOAL_OF[n]}</span>
-              </div>
-              {s.criticalCount > 0 && <span className="cell-crit"><Icon name="alert" size={11} /> {s.criticalCount} kritik</span>}
+              <span className="cell-count">{s.complete}/{appCount} tamam</span>
+              {s.criticalCount > 0 && <span className="cell-crit">{s.criticalCount} kritik</span>}
             </button>
           );
         })}
@@ -198,7 +172,7 @@ export default function Gap() {
 
       <div className="section-head findings-toolbar">
         <h2>
-          Aksiyon Bekleyen Bulgular ve Notlar
+          Bulgular
           {section && (
             <span className="filter-pill">
               Bölüm {section}
@@ -209,7 +183,7 @@ export default function Gap() {
         <div className="findings-filters">
           <div className="search-box">
             <Icon name="search" size={15} />
-            <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Kod veya bulgu ara…" />
+            <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Bulgu ara…" />
           </div>
           <div className="chips">
             <button className={`chip ${!severity ? "on" : ""}`} onClick={() => setSeverity("")}>Tümü <b>{data.findings.length}</b></button>
@@ -223,7 +197,7 @@ export default function Gap() {
       </div>
 
       {visible.length === 0 && (
-        <div className="card empty"><Icon name="checkCircle" size={22} /> Bu filtrede açık bulgu bulunmuyor.</div>
+        <div className="card empty"><Icon name="checkCircle" size={20} /> Bu filtrede bulgu yok.</div>
       )}
 
       <div className="findings">
@@ -233,7 +207,7 @@ export default function Gap() {
             <div className="finding-main">
               <div className="finding-meta">
                 <span className={`sev ${f.severity.toLowerCase()}`}>{SEVERITY[f.severity]}</span>
-                {f.kind === "AuditorRejected" && <span className="ai-tag auditor-tag"><Icon name="shield" size={12} /> Denetçi Kararı</span>}
+                {f.kind === "AuditorRejected" && <span className="ai-tag"><Icon name="shield" size={12} /> Denetçi</span>}
                 <span className="code">{f.requirementCode}</span>
                 <span className="finding-req">{f.requirementTitle}</span>
               </div>

@@ -5,7 +5,6 @@ import { Icon, PageHeader } from "../ui";
 const fmtDate = (d) => new Date(d).toLocaleDateString("tr-TR", { dateStyle: "medium" });
 const initialsOf = (name = "") => name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join("").toUpperCase();
 
-// Kurumun, beyan ve kanıtlarını inceleyebilecek denetçileri yönettiği ekran
 export default function Auditors() {
   const [list, setList] = useState(null);
   const [email, setEmail] = useState("");
@@ -34,46 +33,37 @@ export default function Auditors() {
 
   return (
     <section>
-      <PageHeader eyebrow="Dış Denetim Yönetişimi" title="Denetçi Erişimi"
-        subtitle="Erişim verdiğiniz bağımsız denetçiler, kanıt yüklediğiniz beyanlarınızı inceleyip onaylar veya gerekçeyle reddeder. Denetçiler kurum verinizi değiştiremez; kararları Gap Analizi ekranınıza yansır." />
+      <PageHeader title="Denetçiler"
+        subtitle="Erişim verdiğiniz denetçiler kanıtlı beyanlarınızı inceleyip onaylar veya reddeder; verinizi değiştiremez." />
 
       <div className="auditors-layout">
         <aside className="auditors-invite-col">
-          <form className="card invite-card" onSubmit={grant}>
-            <div className="step-kicker"><span>+</span> Denetçi Yetkilendir</div>
-            <label>Denetçinin kayıtlı e-posta adresi
-              <input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="denetci@denetimfirmasi.com" />
+          <form className="card" onSubmit={grant}>
+            <h3 className="block-title">Denetçi ekle</h3>
+            <label>E-posta adresi
+              <input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="denetci@firma.com" />
             </label>
             {error && <div className="error"><Icon name="alert" size={16} /><span>{error}</span></div>}
             <button className="block" disabled={busy}>
-              <Icon name="users" size={16} /> {busy ? "Yetki veriliyor…" : "İnceleme Erişimi Ver"}
+              {busy ? "Ekleniyor…" : "Erişim ver"}
             </button>
             <p className="muted small grant-note">
-              Denetçinin platformda "Bağımsız Denetçi" rolüyle kayıtlı olması gerekir. Erişimi dilediğiniz an geri alabilirsiniz.
+              Denetçinin platformda denetçi hesabı açmış olması gerekir.
             </p>
           </form>
-
-          <div className="card rules-card">
-            <h4>Denetçi neleri görebilir?</h4>
-            <ul className="rules-list">
-              <li><Icon name="checkCircle" size={15} /><span>Yalnızca <strong>kanıt belgesi yüklenmiş</strong> beyanlarınızı ve ekli dosyaları inceler.</span></li>
-              <li><Icon name="shield" size={15} /><span>Karardan sonra yeni bir kanıt yüklerseniz eski karar otomatik olarak <strong>eskimiş</strong> işaretlenir.</span></li>
-              <li><Icon name="lock" size={15} /><span>Beyanlarınızı düzenleyemez, yeni dosya yükleyemez ve diğer kurumları göremez.</span></li>
-            </ul>
-          </div>
         </aside>
 
         <div className="auditors-list-col">
           <div className="card table-card">
             <div className="table-head">
-              <h2>Yetkili Denetçiler</h2>
-              <div className="table-stats"><span>{list?.length ?? 0} aktif yetki</span></div>
+              <h2>Erişimi olan denetçiler</h2>
+              <div className="table-stats"><span>{list?.length ?? 0} kişi</span></div>
             </div>
 
             {list === null && <div className="vault-empty"><p className="muted">Yükleniyor…</p></div>}
             {list?.length === 0 && (
               <div className="vault-empty">
-                <Icon name="users" size={24} />
+                <Icon name="users" size={22} />
                 <p className="muted">Henüz hiçbir denetçiye erişim vermediniz.</p>
               </div>
             )}
@@ -86,11 +76,11 @@ export default function Auditors() {
                     <div className="auditor-info">
                       <div className="auditor-name-line">
                         <strong>{a.fullName}</strong>
-                        <span className="tech-pill">{a.firmName}</span>
+                        <span className="badge">{a.firmName}</span>
                       </div>
-                      <span className="muted small">{a.email} · Yetki tarihi: {fmtDate(a.grantedAt)}</span>
+                      <span className="muted small">{a.email} · {fmtDate(a.grantedAt)}</span>
                     </div>
-                    <button className="danger sm" onClick={() => revoke(a)}>Erişimi kaldır</button>
+                    <button className="danger sm" onClick={() => revoke(a)}>Kaldır</button>
                   </div>
                 ))}
               </div>

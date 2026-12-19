@@ -12,15 +12,13 @@ export default function Evidence() {
   const [params] = useSearchParams();
   const [files, setFiles] = useState([]);
   const [requirements, setRequirements] = useState([]);
-  // Gap analizinden ?req=<kod> ile gelindiyse gereksinim önceden seçili olur
   const [reqCode, setReqCode] = useState(params.get("req") ?? "");
-  const [uploads, setUploads] = useState([]); // {name, progress, error}
+  const [uploads, setUploads] = useState([]);
   const [query, setQuery] = useState("");
-  const [tab, setTab] = useState("all"); // all | linked | general
+  const [tab, setTab] = useState("all");
 
   useEffect(() => {
     filesApi.list().then(setFiles);
-    // Kapsam belirlenmemişse liste boş kalır; yalnızca genel belge yüklenebilir
     surveyApi.questions().then(({ questions: qs }) => {
       const uniq = [...new Map(qs.map((q) => [q.requirementCode, q])).values()];
       setRequirements(uniq);
@@ -67,20 +65,19 @@ export default function Evidence() {
 
   return (
     <section>
-      <PageHeader eyebrow="Aşama 03 / 04 · Dijital Kanıt Kasası" title="Kanıt Yükleme"
-        subtitle="Politika, rapor ve yapılandırma çıktılarınızı yükleyin. Yüklenen her belgenin SHA-256 bütünlük özeti kaydedilir; erişim verdiğiniz denetçi bu kanıtları inceleyebilir.">
+      <PageHeader title="Kanıtlar"
+        subtitle="Politika, rapor ve yapılandırma belgelerinizi ilgili gereksinimle eşleştirerek yükleyin.">
         <button onClick={() => nav("/gap")}>Gap Analizini Gör <Icon name="arrowRight" size={16} /></button>
       </PageHeader>
 
       <div className="vault-layout">
-        {/* Sol yükleme istasyonu */}
         <aside className="vault-upload-col">
           <div className="card vault-upload-card">
-            <div className="step-kicker"><span>+</span> Yeni Kanıt Ekle</div>
+            <h3 className="block-title">Belge yükle</h3>
 
-            <label>İlişkilendirilecek PCI DSS gereksinimi
+            <label>İlgili gereksinim
               <select value={reqCode} onChange={(e) => setReqCode(e.target.value)}>
-                <option value="">Genel belge (bir gereksinime bağlanmaz)</option>
+                <option value="">Genel belge (gereksinime bağlanmaz)</option>
                 {requirements.map((r) => (
                   <option key={r.requirementCode} value={r.requirementCode}>
                     {r.requirementCode} · {r.requirementTitle}
@@ -91,16 +88,13 @@ export default function Evidence() {
 
             {hint
               ? <div className="hint"><Icon name="file" size={16} /><span>Beklenen kanıt: <strong>{hint}</strong></span></div>
-              : <div className="hint neutral"><Icon name="clipboard" size={16} /><span>Belgenin kanıt sayılması için listeden bir gereksinim seçin.</span></div>}
+              : <div className="hint neutral"><Icon name="clipboard" size={16} /><span>Kanıt sayılması için listeden bir gereksinim seçin.</span></div>}
 
             <div {...getRootProps()} className={`dropzone ${isDragActive ? "active" : ""}`}>
               <input {...getInputProps()} />
-              <span className="drop-icon"><Icon name="upload" size={22} /></span>
-              <strong>{isDragActive ? "Dosyaları bırakın…" : "Dosyaları sürükleyin veya seçin"}</strong>
-              <span className="muted small">En fazla 10 MB · SHA-256 doğrulamalı kayıt</span>
-              <div className="format-pills">
-                <span>PDF</span><span>DOCX</span><span>TXT</span><span>MD</span>
-              </div>
+              <span className="drop-icon"><Icon name="upload" size={20} /></span>
+              <strong>{isDragActive ? "Bırakın…" : "Dosyaları sürükleyin veya seçin"}</strong>
+              <span className="muted small">PDF, DOCX, TXT, MD · en fazla 10 MB</span>
             </div>
 
             {uploads.map((u) => (
@@ -113,9 +107,9 @@ export default function Evidence() {
 
             {missingReqs.length > 0 && (
               <div className="missing-reqs-box">
-                <span className="presets-label">Kanıt bekleyen beyanlarınız ({missingReqs.length})</span>
+                <span className="presets-label">Kanıt bekleyenler ({missingReqs.length})</span>
                 <div className="missing-req-chips">
-                  {missingReqs.slice(0, 8).map((r) => (
+                  {missingReqs.slice(0, 10).map((r) => (
                     <button key={r.requirementCode} type="button"
                       className={`subpill mid ${reqCode === r.requirementCode ? "active" : ""}`}
                       onClick={() => setReqCode(r.requirementCode)} title={r.requirementTitle}>
@@ -128,22 +122,21 @@ export default function Evidence() {
           </div>
         </aside>
 
-        {/* Sağ kanıt envanteri */}
         <div className="vault-list-col">
           <div className="card table-card">
             <div className="vault-toolbar">
               <div>
-                <h2>Kanıt Envanteri</h2>
+                <h2>Yüklenen belgeler</h2>
                 <div className="table-stats">
-                  <span>{files.length} belge kayıtlı</span>
-                  {linkedCount > 0 && <span className="badge verdict-compliant">{linkedCount} gereksinime bağlı</span>}
+                  <span>{files.length} belge</span>
+                  {linkedCount > 0 && <span className="badge verdict-compliant">{linkedCount} bağlı</span>}
                 </div>
               </div>
 
               <div className="vault-controls">
                 <div className="search-box">
                   <Icon name="search" size={15} />
-                  <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Dosya veya kod ara…" />
+                  <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Ara…" />
                 </div>
                 <div className="chips">
                   <button type="button" className={`chip ${tab === "all" ? "on" : ""}`} onClick={() => setTab("all")}>Tümü</button>
@@ -155,8 +148,8 @@ export default function Evidence() {
 
             {visibleFiles.length === 0 ? (
               <div className="vault-empty">
-                <Icon name="file" size={24} />
-                <p className="muted">{files.length === 0 ? "Henüz belge yüklenmedi. Sol panelden ilk kanıt belgenizi ekleyin." : "Aramanızla eşleşen belge bulunamadı."}</p>
+                <Icon name="file" size={22} />
+                <p className="muted">{files.length === 0 ? "Henüz belge yüklenmedi." : "Sonuç bulunamadı."}</p>
               </div>
             ) : (
               <div className="artifact-list">
@@ -168,11 +161,11 @@ export default function Evidence() {
                       <div className="artifact-main">
                         <strong className="artifact-name" title={f.fileName}>{f.fileName}</strong>
                         <span className="artifact-sub">
-                          {req ? `${req.requirementTitle}` : f.requirementCode ? `Gereksinim ${f.requirementCode}` : "Genel kurumsal doküman"}
+                          {req ? req.requirementTitle : f.requirementCode ? `Gereksinim ${f.requirementCode}` : "Genel belge"}
                         </span>
                       </div>
                       <div className="artifact-meta">
-                        {f.requirementCode ? <span className="code">{f.requirementCode}</span> : <span className="muted small">Genel</span>}
+                        {f.requirementCode ? <span className="code">{f.requirementCode}</span> : <span className="muted small">—</span>}
                         <span className="artifact-size">{fmtSize(f.sizeBytes)}</span>
                         <span className="artifact-date">{new Date(f.uploadedAt).toLocaleString("tr-TR", { dateStyle: "short", timeStyle: "short" })}</span>
                       </div>

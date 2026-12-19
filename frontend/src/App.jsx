@@ -1,4 +1,4 @@
-import { NavLink, Navigate, Route, Routes, useLocation, useNavigate } from "react-router-dom";
+import { NavLink, Navigate, Route, Routes, useNavigate } from "react-router-dom";
 import Login from "./pages/Login";
 import Scope from "./pages/Scope";
 import SurveyWizard from "./pages/SurveyWizard";
@@ -9,10 +9,10 @@ import { AuditOrgs, AuditReview } from "./pages/Audit";
 import { Icon, Logo } from "./ui";
 
 const STEPS = [
-  { to: "/scope", icon: "target", label: "Kapsam Belirleme", short: "Kapsam" },
-  { to: "/survey", icon: "clipboard", label: "Beyan Anketi", short: "Beyan" },
-  { to: "/evidence", icon: "upload", label: "Kanıt Yükleme", short: "Kanıt" },
-  { to: "/gap", icon: "chart", label: "Gap Analizi", short: "Gap Raporu" },
+  { to: "/scope", label: "Kapsam" },
+  { to: "/survey", label: "Beyan Anketi" },
+  { to: "/evidence", label: "Kanıtlar" },
+  { to: "/gap", label: "Gap Analizi" },
 ];
 
 export const isAuditor = () => localStorage.getItem("role") === "Auditor";
@@ -27,12 +27,10 @@ function Protected({ role, children }) {
 
 function Shell({ children }) {
   const nav = useNavigate();
-  const loc = useLocation();
   const auditor = isAuditor();
   const org = localStorage.getItem("org") ?? "";
   const initials = org.split(/\s+/).filter((w) => /^[\p{L}]/u.test(w)).slice(0, 2).map((w) => w[0]).join("").toUpperCase();
   const logout = () => { localStorage.clear(); nav("/login"); };
-  const activeStepIdx = STEPS.findIndex((s) => loc.pathname.startsWith(s.to));
 
   return (
     <div className="app-frame">
@@ -40,46 +38,33 @@ function Shell({ children }) {
         <div className="topbar-inner">
           <div className="topbar-left">
             <Logo />
-          </div>
-
-          {auditor ? (
-            <nav className="pipeline-nav auditor-nav" aria-label="Denetçi menüsü">
-              <NavLink to="/audit" className="pipe-item">
-                <Icon name="building" size={16} />
-                <span>Yetkili Kurumlar</span>
-              </NavLink>
-              <span className="auditor-mode-pill"><Icon name="shield" size={13} /> Bağımsız Denetçi Görünümü</span>
-            </nav>
-          ) : (
-            <nav className="pipeline-nav" aria-label="Değerlendirme aşamaları">
-              {STEPS.map((s, i) => {
-                const passed = activeStepIdx > i;
-                return (
-                  <NavLink key={s.to} to={s.to} className={({ isActive }) => `pipe-item ${isActive ? "active" : ""} ${passed ? "passed" : ""}`}>
-                    <span className="pipe-num">{passed ? <Icon name="check" size={12} /> : `0${i + 1}`}</span>
-                    <span className="pipe-label">{s.label}</span>
-                    <span className="pipe-short">{s.short}</span>
+            {auditor ? (
+              <nav className="topnav" aria-label="Menü">
+                <NavLink to="/audit" className="topnav-link">Kurumlar</NavLink>
+              </nav>
+            ) : (
+              <nav className="topnav" aria-label="Adımlar">
+                {STEPS.map((s) => (
+                  <NavLink key={s.to} to={s.to} className="topnav-link">
+                    {s.label}
                   </NavLink>
-                );
-              })}
-            </nav>
-          )}
+                ))}
+              </nav>
+            )}
+          </div>
 
           <div className="topbar-right">
             {!auditor && (
-              <NavLink to="/auditors" className={({ isActive }) => `share-pill ${isActive ? "active" : ""}`} title="Denetçi Erişimi">
+              <NavLink to="/auditors" className="topnav-link subtle-link">
                 <Icon name="users" size={15} />
-                <span>Denetçi Erişimi</span>
+                <span>Denetçiler</span>
               </NavLink>
             )}
             <div className="user-chip">
               <span className="user-avatar">{initials || "K"}</span>
-              <span className="user-meta">
-                <strong title={org}>{org}</strong>
-                <span>{auditor ? "Denetçi hesabı" : "Kurum hesabı"}</span>
-              </span>
+              <span className="user-org" title={org}>{org}</span>
               <button className="logout-btn" onClick={logout} title="Çıkış yap" aria-label="Çıkış yap">
-                <Icon name="logout" size={16} />
+                <Icon name="logout" size={15} />
               </button>
             </div>
           </div>

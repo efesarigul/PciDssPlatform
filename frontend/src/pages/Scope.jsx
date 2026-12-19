@@ -82,23 +82,23 @@ export default function Scope() {
 
   return (
     <section>
-      <PageHeader eyebrow="Aşama 01 / 04 · Ödeme Mimarisi" title="Kapsam Belirleme"
-        subtitle="Kart ödemelerini nasıl kabul ettiğinizi beyan edin. Size uygun SAQ (öz değerlendirme anketi) tipi ve buna göre sorulacak PCI DSS gereksinimleri bu cevaplardan belirlenir." />
+      <PageHeader title="Kapsam Belirleme"
+        subtitle="Kart ödemelerini nasıl kabul ettiğinizi seçin. Size uygun SAQ tipi ve sorulacak gereksinimler buna göre belirlenir." />
 
       <div className="scope-layout">
         <div className="scope-main">
-          <div className="card scope-step-card">
-            <div className="step-kicker"><span>01</span> Kurum tipi</div>
+          <div className="card">
+            <h3 className="block-title">Kurum tipi</h3>
             <div className="role-grid">
               <label className={`role-tile ${!isSp ? "selected" : ""}`}>
                 <input type="radio" checked={!isSp} onChange={() => set({ entityType: "Merchant" })} />
-                <span className="role-tile-icon"><Icon name="building" size={20} /></span>
+                <span className="role-tile-icon"><Icon name="building" size={19} /></span>
                 <strong>Üye işyeri</strong>
                 <span>Kendi mal veya hizmetimiz için kartlı ödeme alıyoruz</span>
               </label>
               <label className={`role-tile ${isSp ? "selected" : ""}`}>
                 <input type="radio" checked={isSp} onChange={() => set({ entityType: "ServiceProvider" })} />
-                <span className="role-tile-icon"><Icon name="layers" size={20} /></span>
+                <span className="role-tile-icon"><Icon name="layers" size={19} /></span>
                 <strong>Servis sağlayıcı</strong>
                 <span>Başka kurumlar adına kart verisini işliyor, saklıyor veya güvenliğini etkiliyoruz</span>
               </label>
@@ -107,13 +107,13 @@ export default function Scope() {
 
           {!isSp && (
             <>
-              <div className="card scope-step-card">
-                <div className="step-kicker"><span>02</span> Kart verisi saklama (CDE sınırı)</div>
+              <div className="card">
+                <h3 className="block-title">Kart verisi saklama</h3>
                 <label className={`pan-toggle ${form.storesCardDataElectronically ? "active" : ""}`}>
                   <span className="channel-icon"><Icon name="database" size={18} /></span>
                   <span className="channel-meta">
-                    <strong>Elektronik PAN saklama</strong>
-                    <span>Kart numaralarını (PAN) veritabanı, dosya, log gibi elektronik ortamlarda saklıyoruz</span>
+                    <strong>Elektronik kart verisi saklama</strong>
+                    <span>Kart numaralarını (PAN) veritabanı, dosya veya log gibi elektronik ortamlarda saklıyoruz</span>
                   </span>
                   <input type="checkbox" checked={form.storesCardDataElectronically}
                     onChange={(e) => set({ storesCardDataElectronically: e.target.checked })} />
@@ -121,17 +121,17 @@ export default function Scope() {
                 </label>
               </div>
 
-              <div className="card scope-step-card">
-                <div className="step-kicker"><span>03</span> Aktif ödeme kanalları</div>
+              <div className="card">
+                <h3 className="block-title">Ödeme kanalları</h3>
                 <div className="channels-stack">
-                  <Channel icon="globe" title="E-ticaret (internet üzerinden ödeme)"
+                  <Channel icon="globe" title="E-ticaret"
                     subtitle="Web sitesi veya mobil uygulama üzerinden online tahsilat"
                     value={form.ecommerce} options={ECOMMERCE} onChange={(v) => set({ ecommerce: v })} />
-                  <Channel icon="creditCard" title="Yüz yüze ödeme (POS cihazı)"
+                  <Channel icon="creditCard" title="Yüz yüze ödeme (POS)"
                     subtitle="Mağaza veya sahada fiziksel kart terminali kullanımı"
                     value={form.cardPresent} options={CARD_PRESENT} onChange={(v) => set({ cardPresent: v })} />
-                  <Channel icon="phone" title="Posta/telefon siparişi (MOTO)"
-                    subtitle="Çağrı merkezi veya sipariş formu üzerinden kart tahsilatı"
+                  <Channel icon="phone" title="Posta / telefon siparişi (MOTO)"
+                    subtitle="Çağrı merkezi veya sipariş formu üzerinden tahsilat"
                     value={form.moto} options={MOTO} onChange={(v) => set({ moto: v })} />
                 </div>
               </div>
@@ -141,25 +141,22 @@ export default function Scope() {
 
         <aside className="scope-rail">
           <div className="card passport-card">
-            <div className="passport-head">
-              <span className="eyebrow">Kapsam Pasaportu</span>
-              <h3>Mimari Özeti</h3>
-            </div>
+            <h3 className="block-title">Özet</h3>
 
             <dl className="passport-list">
               <div>
-                <dt>Kurum rolü</dt>
+                <dt>Kurum tipi</dt>
                 <dd>{isSp ? "Servis sağlayıcı" : "Üye işyeri"}</dd>
               </div>
               {!isSp && (
                 <>
                   <div>
-                    <dt>Elektronik PAN saklama</dt>
-                    <dd>{form.storesCardDataElectronically ? "Evet (saklanıyor)" : "Hayır (saklanmıyor)"}</dd>
+                    <dt>PAN saklama</dt>
+                    <dd>{form.storesCardDataElectronically ? "Evet" : "Hayır"}</dd>
                   </div>
                   <div>
-                    <dt>Seçili kanallar</dt>
-                    <dd>{activeChannels.length ? activeChannels.join(" · ") : "Henüz seçilmedi"}</dd>
+                    <dt>Kanallar</dt>
+                    <dd>{activeChannels.length ? activeChannels.join(", ") : "Seçilmedi"}</dd>
                   </div>
                 </>
               )}
@@ -170,13 +167,13 @@ export default function Scope() {
             {result ? (
               <div className="saq-passport-result">
                 <div className="saq-stamp">
-                  <span className="saq-stamp-lbl">Belirlenen Öz Değerlendirme Tipi</span>
+                  <span>Uygun anket</span>
                   <span className="saq-badge">SAQ {SAQ_LABEL[result.saqType]}</span>
                 </div>
                 <p>{result.explanation}</p>
                 <div className="saq-count-box">
                   <strong>{result.questionCount} gereksinim</strong>
-                  <span>değerlendirme kapsamınıza alındı</span>
+                  <span>değerlendirme kapsamında</span>
                 </div>
                 <p className="muted small">Kesin SAQ tipini edinci bankanız onaylar.</p>
                 <button className="block" onClick={() => nav("/survey")}>
@@ -185,10 +182,8 @@ export default function Scope() {
               </div>
             ) : (
               <div className="passport-cta">
-                <p className="muted small">Seçimlerinizi tamamladığınızda uygun SAQ tipini hesaplayın.</p>
                 <button className="block" disabled={saving} onClick={save}>
                   {saving ? "Hesaplanıyor…" : "SAQ Tipini Belirle"}
-                  {!saving && <Icon name="target" size={16} />}
                 </button>
               </div>
             )}

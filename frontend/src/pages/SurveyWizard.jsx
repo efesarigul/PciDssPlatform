@@ -5,7 +5,6 @@ import { SAQ_LABEL } from "./Scope";
 import { Icon, PageHeader } from "../ui";
 import { presetsFor } from "../presets";
 
-// SAQ cevap seçenekleri
 const OPTIONS = [
   { value: "InPlace", label: "Uygulanıyor", desc: "Kontrol devrede ve tüm gereksinimleri karşılıyor" },
   { value: "InPlaceWithCcw", label: "Telafi edici kontrolle uygulanıyor (CCW)", desc: "Eşdeğer koruma sağlayan alternatif kontrol mevcut", justify: "Uygulanan telafi edici kontrolü ve gereksinimi neden doğrudan karşılayamadığınızı açıklayın." },
@@ -31,7 +30,6 @@ const toneOf = (val) => (
 
 export default function SurveyWizard() {
   const nav = useNavigate();
-  // Gap analizindeki bir bulgudan ?q=<soruId> ile gelindiyse o soru açılır, kaydedince panele dönülür
   const [params] = useSearchParams();
   const fromGap = params.get("q");
   const [saq, setSaq] = useState(null);
@@ -60,9 +58,9 @@ export default function SurveyWizard() {
 
   if (needsScope) return (
     <section>
-      <PageHeader eyebrow="Aşama 02 / 04 · Gereksinim Beyanları" title="Beyan Anketi" />
+      <PageHeader title="Beyan Anketi" />
       <div className="card empty-state-card">
-        <span className="empty-state-icon"><Icon name="target" size={24} /></span>
+        <span className="empty-state-icon"><Icon name="target" size={22} /></span>
         <h3>Önce kapsamınızı belirleyin</h3>
         <p className="muted">Size sorulacak PCI DSS gereksinimleri SAQ tipinize göre belirlenir.</p>
         <Link to="/scope"><button>Kapsam Belirlemeye Git <Icon name="arrowRight" size={16} /></button></Link>
@@ -77,7 +75,6 @@ export default function SurveyWizard() {
   const update = (patch) => setAnswers({ ...answers, [q.id]: { ...a, ...patch } });
   const isLast = step === questions.length - 1;
   const selected = OPTIONS.find((o) => o.value === a.value);
-  // ":" ile biten hazır gerekçe tamamlanmadan kaydedilemez
   const missingJustification = selected?.justify && (!a.comment.trim() || a.comment.trim().endsWith(":"));
   const presets = presetsFor(q.requirementCode, a.value);
 
@@ -89,7 +86,6 @@ export default function SurveyWizard() {
     });
   };
 
-  // Sorudan çıkmadan doğrudan ilgili gereksinime kanıt yükleme kısayolu
   const quickUpload = async (e) => {
     const file = e.target.files?.[0];
     e.target.value = "";
@@ -108,7 +104,6 @@ export default function SurveyWizard() {
   const answeredCount = Object.keys(answers).length;
   const firstUnansweredIdx = questions.findIndex((x) => !answers[x.id]);
 
-  // Her adımda kaydet -> kullanıcı yarıda bırakırsa veri kaybolmaz
   const next = async () => {
     setSaving(true); setError("");
     try {
@@ -120,8 +115,8 @@ export default function SurveyWizard() {
 
   return (
     <section>
-      <PageHeader eyebrow={`Aşama 02 / 04 · SAQ ${SAQ_LABEL[saq]}`} title="Beyan Anketi"
-        subtitle={`${questions.length} gereksinim. Her cevap anında kaydedilir; sol menüden istediğiniz PCI DSS bölümüne veya gereksinime doğrudan atlayabilirsiniz.`}>
+      <PageHeader title="Beyan Anketi" badge={`SAQ ${SAQ_LABEL[saq]}`}
+        subtitle="Her cevap kaydedilir; sol menüden istediğiniz bölüme veya gereksinime geçebilirsiniz.">
         {firstUnansweredIdx !== -1 && firstUnansweredIdx !== step && (
           <button className="ghost sm" onClick={() => setStep(firstUnansweredIdx)}>
             Boş soruya atla <Icon name="arrowRight" size={14} />
@@ -130,7 +125,6 @@ export default function SurveyWizard() {
       </PageHeader>
 
       <div className="survey-workbench">
-        {/* Sol gezinme paneli: 12 PCI DSS bölümü ve alt gereksinim kodları */}
         <aside className="survey-rail">
           <div className="card rail-card">
             <div className="rail-progress">
@@ -156,7 +150,7 @@ export default function SurveyWizard() {
                       <span className={`rail-sec-no ${allDone ? "done" : ""}`}>
                         {allDone ? <Icon name="check" size={12} /> : s}
                       </span>
-                      <span className="rail-sec-name">{SECTIONS[s] ?? `Ek Bölüm ${s}`}</span>
+                      <span className="rail-sec-name">{SECTIONS[s] ?? `Ek ${s}`}</span>
                       <span className="rail-sec-count">{doneCount}/{secQs.length}</span>
                     </button>
 
@@ -183,7 +177,6 @@ export default function SurveyWizard() {
           </div>
         </aside>
 
-        {/* Sağ ana çalışma alanı: seçili gereksinim kartı */}
         <div className="survey-stage">
           <div className="card question-card">
             <div className="question-meta">
@@ -192,26 +185,22 @@ export default function SurveyWizard() {
                 <span className="req-title-pill">{q.requirementTitle}</span>
                 {q.review && !q.review.stale && (
                   <span className={`badge ${q.review.decision === "Approved" ? "state-approved" : "state-rejected"}`}>
-                    <Icon name={q.review.decision === "Approved" ? "check" : "alert"} size={12} />
                     Denetçi: {q.review.decision === "Approved" ? "Onaylandı" : "Reddedildi"}
                   </span>
                 )}
               </div>
               <span className="question-pos">
-                Bölüm {q.section} ({inSection.indexOf(q) + 1}/{inSection.length}) · Toplam {step + 1}/{questions.length}
+                {inSection.indexOf(q) + 1}/{inSection.length} · Toplam {step + 1}/{questions.length}
               </span>
             </div>
 
             <h3>{q.text}</h3>
-            <div className="req-context-box">
-              <Icon name="info" size={16} />
-              <span>{q.requirementDescription}</span>
-            </div>
+            <p className="req-desc">{q.requirementDescription}</p>
 
             {q.review && !q.review.stale && q.review.decision === "Rejected" && q.review.note && (
               <div className="error">
                 <Icon name="shield" size={16} />
-                <span><strong>Denetçi ret notu ({q.review.auditorName}):</strong> {q.review.note}</span>
+                <span><strong>Denetçi notu ({q.review.auditorName}):</strong> {q.review.note}</span>
               </div>
             )}
 
@@ -229,12 +218,12 @@ export default function SurveyWizard() {
 
             {presets.length > 0 && (
               <div className="presets">
-                <span className="presets-label">Hazır gerekçe şablonları · tıklayın, gerekirse düzenleyin</span>
+                <span className="presets-label">Hazır gerekçeler</span>
                 <div className="presets-list">
                   {presets.map((p) => (
                     <button key={p.text} type="button" onClick={() => applyPreset(p.text)}
                       className={`preset ${p.specific ? "specific" : ""} ${a.comment === p.text ? "on" : ""}`}>
-                      {p.specific && <span className="preset-tag">Bu gereksinime özel</span>}
+                      {p.specific && <span className="preset-tag">Özel</span>}
                       {p.text}
                     </button>
                   ))}
@@ -243,9 +232,9 @@ export default function SurveyWizard() {
             )}
 
             <label className="comment-field">
-              <span>{selected?.justify ? "Gerekçe (zorunlu)" : "Açıklama / Kontrol Notu (opsiyonel)"}</span>
+              <span>{selected?.justify ? "Gerekçe (zorunlu)" : "Açıklama (opsiyonel)"}</span>
               <textarea ref={commentRef} rows={3} value={a.comment} onChange={(e) => update({ comment: e.target.value })}
-                placeholder={selected?.justify ?? "Mevcut kontrolü veya uygulama yöntemini kısaca açıklayın…"} />
+                placeholder={selected?.justify ?? "Mevcut kontrolü kısaca açıklayın…"} />
             </label>
 
             {q.evidenceRequired && (a.value === "InPlace" || a.value === "InPlaceWithCcw") && (
@@ -254,19 +243,19 @@ export default function SurveyWizard() {
                   <Icon name={q.evidenceUploaded ? "checkCircle" : "file"} size={18} />
                   <div>
                     {q.evidenceUploaded
-                      ? <strong>Bu gereksinim için kanıt belgesi yüklendi.</strong>
+                      ? <strong>Kanıt belgesi yüklendi.</strong>
                       : <strong>Beklenen kanıt: {q.evidenceHint}</strong>}
                     <span>
                       {q.evidenceUploaded
-                        ? "İsterseniz ek bir kanıt belgesi daha ekleyebilirsiniz."
-                        : "Kanıt yüklenmezse Gap Analizinde eksik kanıt olarak işaretlenir."}
+                        ? "İsterseniz ek belge yükleyebilirsiniz."
+                        : "Kanıt yüklenmezse Gap Analizinde eksik sayılır."}
                     </span>
                   </div>
                 </div>
                 <input ref={fileInputRef} type="file" accept=".pdf,.docx,.txt,.md" hidden onChange={quickUpload} />
                 <button type="button" className="ghost sm" disabled={uploading} onClick={() => fileInputRef.current?.click()}>
                   <Icon name="upload" size={14} />
-                  {uploading ? "Yükleniyor…" : q.evidenceUploaded ? "Ek belge yükle" : "Hızlı kanıt yükle"}
+                  {uploading ? "Yükleniyor…" : q.evidenceUploaded ? "Ek belge yükle" : "Kanıt yükle"}
                 </button>
               </div>
             )}
@@ -276,9 +265,9 @@ export default function SurveyWizard() {
             <div className="actions">
               {fromGap
                 ? <button className="ghost" onClick={() => nav("/gap")}><Icon name="arrowLeft" size={16} /> Gap Analizine Dön</button>
-                : <button className="ghost" disabled={step === 0} onClick={() => setStep(step - 1)}><Icon name="arrowLeft" size={16} /> Önceki Soru</button>}
+                : <button className="ghost" disabled={step === 0} onClick={() => setStep(step - 1)}><Icon name="arrowLeft" size={16} /> Geri</button>}
               <button disabled={!a.value || missingJustification || saving} onClick={next}>
-                {saving ? "Kaydediliyor…" : fromGap ? "Kaydet, Gap Analizine Dön" : isLast ? "Bitir, Kanıt Kasasına Geç" : "Kaydet ve Sonraki"}
+                {saving ? "Kaydediliyor…" : fromGap ? "Kaydet ve Dön" : isLast ? "Bitir, Kanıtlara Geç" : "Kaydet ve İlerle"}
                 {!saving && <Icon name="arrowRight" size={16} />}
               </button>
             </div>
