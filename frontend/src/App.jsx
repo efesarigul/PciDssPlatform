@@ -39,7 +39,7 @@ function Shell({ children }) {
       <header className="topbar">
         <div className="topbar-inner">
           <div className="topbar-left">
-            <Logo light />
+            <Logo />
           </div>
 
           {auditor ? (

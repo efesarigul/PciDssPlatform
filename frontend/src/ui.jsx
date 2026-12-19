@@ -42,10 +42,10 @@ export function Icon({ name, size = 18, className = "" }) {
 export function Logo({ light = false }) {
   return (
     <div className={`brand ${light ? "light" : ""}`}>
-      <span className="brand-mark"><Icon name="shield" size={19} /></span>
+      <span className="brand-mark"><Icon name="shield" size={17} /></span>
       <span className="brand-text">
-        <strong>PCI DSS <em className="brand-ver">v4.0.1</em></strong>
-        <span>Ön Değerlendirme Stüdyosu</span>
+        <strong>PCI DSS <em className="brand-ver">4.0.1</em></strong>
+        <span>Ön Değerlendirme Defteri</span>
       </span>
     </div>
   );
