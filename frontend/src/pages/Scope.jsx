@@ -28,20 +28,25 @@ const MOTO = [
 
 const EMPTY = { entityType: "Merchant", storesCardDataElectronically: false, ecommerce: null, cardPresent: null, moto: null };
 
-function Channel({ title, value, options, onChange }) {
+function Channel({ icon, title, subtitle, value, options, onChange }) {
   const enabled = value !== null;
   return (
-    <div className="channel">
-      <label className="check">
+    <div className={`channel-box ${enabled ? "enabled" : ""}`}>
+      <label className="channel-toggle">
+        <span className="channel-icon"><Icon name={icon} size={18} /></span>
+        <span className="channel-meta">
+          <strong>{title}</strong>
+          <span>{subtitle}</span>
+        </span>
         <input type="checkbox" checked={enabled} onChange={(e) => onChange(e.target.checked ? options[0].value : null)} />
-        <strong>{title}</strong>
+        <span className="switch-ui" aria-hidden="true" />
       </label>
       {enabled && (
-        <div className="options">
+        <div className="channel-options">
           {options.map((o) => (
             <label key={o.value} className={`option ${value === o.value ? "selected" : ""}`}>
               <input type="radio" checked={value === o.value} onChange={() => onChange(o.value)} />
-              {o.label}
+              <span>{o.label}</span>
             </label>
           ))}
         </div>
@@ -63,6 +68,11 @@ export default function Scope() {
 
   const set = (patch) => { setForm({ ...form, ...patch }); setResult(null); };
   const isSp = form.entityType === "ServiceProvider";
+  const activeChannels = [
+    form.ecommerce && "E-ticaret",
+    form.cardPresent && "Yüz yüze POS",
+    form.moto && "MOTO",
+  ].filter(Boolean);
 
   const save = async () => {
     setSaving(true); setError("");
@@ -72,55 +82,118 @@ export default function Scope() {
 
   return (
     <section>
-      <PageHeader eyebrow="Adım 1 / 4" title="Kapsam Belirleme"
+      <PageHeader eyebrow="Aşama 01 / 04 · Ödeme Mimarisi" title="Kapsam Belirleme"
         subtitle="Kart ödemelerini nasıl kabul ettiğinizi beyan edin. Size uygun SAQ (öz değerlendirme anketi) tipi ve buna göre sorulacak PCI DSS gereksinimleri bu cevaplardan belirlenir." />
 
-      <div className="card">
-        <h3>Kurum tipi</h3>
-        <div className="options">
-          <label className={`option ${!isSp ? "selected" : ""}`}>
-            <input type="radio" checked={!isSp} onChange={() => set({ entityType: "Merchant" })} />
-            Üye işyeri: kendi mal/hizmetimiz için kartlı ödeme alıyoruz
-          </label>
-          <label className={`option ${isSp ? "selected" : ""}`}>
-            <input type="radio" checked={isSp} onChange={() => set({ entityType: "ServiceProvider" })} />
-            Servis sağlayıcı: başka kurumlar adına kart verisini işliyor, saklıyor veya güvenliğini etkiliyoruz
-          </label>
-        </div>
-
-        {!isSp && (<>
-          <h3>Kart verisi saklama</h3>
-          <label className="check">
-            <input type="checkbox" checked={form.storesCardDataElectronically}
-              onChange={(e) => set({ storesCardDataElectronically: e.target.checked })} />
-            Kart numaralarını (PAN) veritabanı, dosya, log gibi elektronik ortamlarda saklıyoruz
-          </label>
-
-          <h3>Ödeme kanalları</h3>
-          <Channel title="E-ticaret (internet üzerinden ödeme)" value={form.ecommerce} options={ECOMMERCE} onChange={(v) => set({ ecommerce: v })} />
-          <Channel title="Yüz yüze ödeme (POS cihazı)" value={form.cardPresent} options={CARD_PRESENT} onChange={(v) => set({ cardPresent: v })} />
-          <Channel title="Posta/telefon siparişi (MOTO)" value={form.moto} options={MOTO} onChange={(v) => set({ moto: v })} />
-        </>)}
-
-        {error && <div className="error">{error}</div>}
-
-        {result && (
-          <div className="saq-result">
-            <span className="saq-icon"><Icon name="checkCircle" size={22} /></span>
-            <div>
-              <div className="saq-title">Size uygun anket: <span className="saq-badge">SAQ {SAQ_LABEL[result.saqType]}</span></div>
-              <p>{result.explanation}</p>
-              <p className="muted">Bu SAQ kapsamında <strong>{result.questionCount} gereksinim</strong> sorulacak. Kesin SAQ tipini edinci bankanız onaylar.</p>
+      <div className="scope-layout">
+        <div className="scope-main">
+          <div className="card scope-step-card">
+            <div className="step-kicker"><span>01</span> Kurum tipi</div>
+            <div className="role-grid">
+              <label className={`role-tile ${!isSp ? "selected" : ""}`}>
+                <input type="radio" checked={!isSp} onChange={() => set({ entityType: "Merchant" })} />
+                <span className="role-tile-icon"><Icon name="building" size={20} /></span>
+                <strong>Üye işyeri</strong>
+                <span>Kendi mal veya hizmetimiz için kartlı ödeme alıyoruz</span>
+              </label>
+              <label className={`role-tile ${isSp ? "selected" : ""}`}>
+                <input type="radio" checked={isSp} onChange={() => set({ entityType: "ServiceProvider" })} />
+                <span className="role-tile-icon"><Icon name="layers" size={20} /></span>
+                <strong>Servis sağlayıcı</strong>
+                <span>Başka kurumlar adına kart verisini işliyor, saklıyor veya güvenliğini etkiliyoruz</span>
+              </label>
             </div>
           </div>
-        )}
 
-        <div className="actions">
-          <span />
-          {result
-            ? <button onClick={() => nav("/survey")}>Beyan Anketine Geç <Icon name="arrowRight" size={16} /></button>
-            : <button disabled={saving} onClick={save}>{saving ? "Kaydediliyor…" : "SAQ Tipini Belirle"}</button>}
+          {!isSp && (
+            <>
+              <div className="card scope-step-card">
+                <div className="step-kicker"><span>02</span> Kart verisi saklama (CDE sınırı)</div>
+                <label className={`pan-toggle ${form.storesCardDataElectronically ? "active" : ""}`}>
+                  <span className="channel-icon"><Icon name="database" size={18} /></span>
+                  <span className="channel-meta">
+                    <strong>Elektronik PAN saklama</strong>
+                    <span>Kart numaralarını (PAN) veritabanı, dosya, log gibi elektronik ortamlarda saklıyoruz</span>
+                  </span>
+                  <input type="checkbox" checked={form.storesCardDataElectronically}
+                    onChange={(e) => set({ storesCardDataElectronically: e.target.checked })} />
+                  <span className="switch-ui" aria-hidden="true" />
+                </label>
+              </div>
+
+              <div className="card scope-step-card">
+                <div className="step-kicker"><span>03</span> Aktif ödeme kanalları</div>
+                <div className="channels-stack">
+                  <Channel icon="globe" title="E-ticaret (internet üzerinden ödeme)"
+                    subtitle="Web sitesi veya mobil uygulama üzerinden online tahsilat"
+                    value={form.ecommerce} options={ECOMMERCE} onChange={(v) => set({ ecommerce: v })} />
+                  <Channel icon="creditCard" title="Yüz yüze ödeme (POS cihazı)"
+                    subtitle="Mağaza veya sahada fiziksel kart terminali kullanımı"
+                    value={form.cardPresent} options={CARD_PRESENT} onChange={(v) => set({ cardPresent: v })} />
+                  <Channel icon="phone" title="Posta/telefon siparişi (MOTO)"
+                    subtitle="Çağrı merkezi veya sipariş formu üzerinden kart tahsilatı"
+                    value={form.moto} options={MOTO} onChange={(v) => set({ moto: v })} />
+                </div>
+              </div>
+            </>
+          )}
         </div>
+
+        <aside className="scope-rail">
+          <div className="card passport-card">
+            <div className="passport-head">
+              <span className="eyebrow">Kapsam Pasaportu</span>
+              <h3>Mimari Özeti</h3>
+            </div>
+
+            <dl className="passport-list">
+              <div>
+                <dt>Kurum rolü</dt>
+                <dd>{isSp ? "Servis sağlayıcı" : "Üye işyeri"}</dd>
+              </div>
+              {!isSp && (
+                <>
+                  <div>
+                    <dt>Elektronik PAN saklama</dt>
+                    <dd>{form.storesCardDataElectronically ? "Evet (saklanıyor)" : "Hayır (saklanmıyor)"}</dd>
+                  </div>
+                  <div>
+                    <dt>Seçili kanallar</dt>
+                    <dd>{activeChannels.length ? activeChannels.join(" · ") : "Henüz seçilmedi"}</dd>
+                  </div>
+                </>
+              )}
+            </dl>
+
+            {error && <div className="error"><Icon name="alert" size={16} /><span>{error}</span></div>}
+
+            {result ? (
+              <div className="saq-passport-result">
+                <div className="saq-stamp">
+                  <span className="saq-stamp-lbl">Belirlenen Öz Değerlendirme Tipi</span>
+                  <span className="saq-badge">SAQ {SAQ_LABEL[result.saqType]}</span>
+                </div>
+                <p>{result.explanation}</p>
+                <div className="saq-count-box">
+                  <strong>{result.questionCount} gereksinim</strong>
+                  <span>değerlendirme kapsamınıza alındı</span>
+                </div>
+                <p className="muted small">Kesin SAQ tipini edinci bankanız onaylar.</p>
+                <button className="block" onClick={() => nav("/survey")}>
+                  Beyan Anketine Geç <Icon name="arrowRight" size={16} />
+                </button>
+              </div>
+            ) : (
+              <div className="passport-cta">
+                <p className="muted small">Seçimlerinizi tamamladığınızda uygun SAQ tipini hesaplayın.</p>
+                <button className="block" disabled={saving} onClick={save}>
+                  {saving ? "Hesaplanıyor…" : "SAQ Tipini Belirle"}
+                  {!saving && <Icon name="target" size={16} />}
+                </button>
+              </div>
+            )}
+          </div>
+        </aside>
       </div>
     </section>
   );
