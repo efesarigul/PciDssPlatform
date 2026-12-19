@@ -136,6 +136,16 @@ npm run dev        # http://localhost:5173
 
 `frontend/.env` dosyasındaki `VITE_API_URL` değeri backend adresini gösterir (varsayılan `http://localhost:5000/api`). CORS yalnızca `http://localhost:5173` adresine izin verir.
 
+### Ücretsiz yayınlama (Render.com)
+
+Depo kökündeki `Dockerfile` ve `render.yaml` ile uygulama tek konteynerde (hem API hem React arayüzü, SQLite veritabanıyla) kredi kartı gerekmeden ücretsiz yayınlanabilir:
+
+1. Değişiklikleri GitHub'a gönderin (`git push`).
+2. [Render.com](https://render.com) üzerinde **New + → Blueprint** seçip bu GitHub deposunu bağlayın.
+3. Render `render.yaml` dosyasını otomatik okuyup `pcidss-platform` servisini ücretsiz planda kurar ve herkese açık bir `https://....onrender.com` adresi verir.
+
+> **Not:** Render ücretsiz planı 15 dakika istek gelmezse uyku moduna geçer (ilk açılış 30–50 sn sürebilir) ve yeniden başlarken dosya sistemi sıfırlanır. Sunum ve ödev gösterimi için giriş ekranındaki **"Demo kurumla giriş"** ve **"Demo denetçiyle giriş"** butonları her zaman hazır veriyle çalışır.
+
 ### Kullanım
 
 1. http://localhost:5173 adresinden kurum ve kullanıcı kaydı oluşturun. Parola en az 12 karakter olmalı.

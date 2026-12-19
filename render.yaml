@@ -1,0 +1,19 @@
+services:
+  - type: web
+    name: pcidss-platform
+    runtime: docker
+    plan: free
+    healthCheckPath: /health
+    envVars:
+      - key: ASPNETCORE_ENVIRONMENT
+        value: Production
+      - key: Database__Provider
+        value: Sqlite
+      - key: ConnectionStrings__Default
+        value: Data Source=/tmp/pcidss-data/pcidss.db
+      - key: Storage__Root
+        value: /tmp/pcidss-data/uploads
+      - key: Demo__Enabled
+        value: "true"
+      - key: Jwt__Key
+        generateValue: true

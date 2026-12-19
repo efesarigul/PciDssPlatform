@@ -1,0 +1,13 @@
+.git
+.gitignore
+.claude
+.vs
+.vscode
+.idea
+ai-service
+**/node_modules
+**/dist
+**/bin
+**/obj
+backend/PciDss.API/uploads
+backend/PciDss.API/wwwroot
