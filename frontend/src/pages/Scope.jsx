@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { scopeApi } from "../api";
-import { ErrorNote, PageHeader } from "../ui";
+import { Icon, PageHeader } from "../ui";
 
 export const SAQ_LABEL = {
   A: "A", AEP: "A-EP", B: "B", BIP: "B-IP", C: "C", CVT: "C-VT", P2PE: "P2PE", SPoC: "SPoC",
@@ -28,19 +28,24 @@ const MOTO = [
 
 const EMPTY = { entityType: "Merchant", storesCardDataElectronically: false, ecommerce: null, cardPresent: null, moto: null };
 
-function Channel({ title, subtitle, value, options, onChange }) {
+function Channel({ icon, title, subtitle, value, options, onChange }) {
   const enabled = value !== null;
   return (
-    <div className="channel">
-      <label className="pick">
+    <div className={`channel-box ${enabled ? "enabled" : ""}`}>
+      <label className="channel-toggle">
+        <span className="channel-icon"><Icon name={icon} size={18} /></span>
+        <span className="channel-meta">
+          <strong>{title}</strong>
+          <span>{subtitle}</span>
+        </span>
         <input type="checkbox" checked={enabled} onChange={(e) => onChange(e.target.checked ? options[0].value : null)} />
-        <span><strong>{title}</strong><span>{subtitle}</span></span>
+        <span className="switch-ui" aria-hidden="true" />
       </label>
       {enabled && (
-        <div className="suboptions" role="radiogroup" aria-label={title}>
+        <div className="channel-options">
           {options.map((o) => (
-            <label key={o.value} className="pick small">
-              <input type="radio" name={title} checked={value === o.value} onChange={() => onChange(o.value)} />
+            <label key={o.value} className={`option ${value === o.value ? "selected" : ""}`}>
+              <input type="radio" checked={value === o.value} onChange={() => onChange(o.value)} />
               <span>{o.label}</span>
             </label>
           ))}
@@ -63,6 +68,11 @@ export default function Scope() {
 
   const set = (patch) => { setForm({ ...form, ...patch }); setResult(null); };
   const isSp = form.entityType === "ServiceProvider";
+  const activeChannels = [
+    form.ecommerce && "E-ticaret",
+    form.cardPresent && "Yüz yüze POS",
+    form.moto && "MOTO",
+  ].filter(Boolean);
 
   const save = async () => {
     setSaving(true); setError("");
@@ -72,65 +82,112 @@ export default function Scope() {
 
   return (
     <section>
-      <PageHeader title="Kapsam"
+      <PageHeader title="Kapsam Belirleme"
         subtitle="Kart ödemelerini nasıl kabul ettiğinizi seçin. Size uygun SAQ tipi ve sorulacak gereksinimler buna göre belirlenir." />
 
-      <div className="scope">
-        <div>
-          <fieldset>
-            <legend>Kurumunuz ne yapıyor?</legend>
-            <label className="pick">
-              <input type="radio" name="entity" checked={!isSp} onChange={() => set({ entityType: "Merchant" })} />
-              <span><strong>Üye işyeri</strong><span>Kendi mal veya hizmetimiz için kartlı ödeme alıyoruz</span></span>
-            </label>
-            <label className="pick">
-              <input type="radio" name="entity" checked={isSp} onChange={() => set({ entityType: "ServiceProvider" })} />
-              <span><strong>Servis sağlayıcı</strong><span>Başka kurumlar adına kart verisini işliyor, saklıyor veya güvenliğini etkiliyoruz</span></span>
-            </label>
-          </fieldset>
+      <div className="scope-layout">
+        <div className="scope-main">
+          <div className="card">
+            <h3 className="block-title">Kurum tipi</h3>
+            <div className="role-grid">
+              <label className={`role-tile ${!isSp ? "selected" : ""}`}>
+                <input type="radio" checked={!isSp} onChange={() => set({ entityType: "Merchant" })} />
+                <span className="role-tile-icon"><Icon name="building" size={19} /></span>
+                <strong>Üye işyeri</strong>
+                <span>Kendi mal veya hizmetimiz için kartlı ödeme alıyoruz</span>
+              </label>
+              <label className={`role-tile ${isSp ? "selected" : ""}`}>
+                <input type="radio" checked={isSp} onChange={() => set({ entityType: "ServiceProvider" })} />
+                <span className="role-tile-icon"><Icon name="layers" size={19} /></span>
+                <strong>Servis sağlayıcı</strong>
+                <span>Başka kurumlar adına kart verisini işliyor, saklıyor veya güvenliğini etkiliyoruz</span>
+              </label>
+            </div>
+          </div>
 
           {!isSp && (
             <>
-              <fieldset>
-                <legend>Kart verisi saklıyor musunuz?</legend>
-                <label className="pick">
+              <div className="card">
+                <h3 className="block-title">Kart verisi saklama</h3>
+                <label className={`pan-toggle ${form.storesCardDataElectronically ? "active" : ""}`}>
+                  <span className="channel-icon"><Icon name="database" size={18} /></span>
+                  <span className="channel-meta">
+                    <strong>Elektronik kart verisi saklama</strong>
+                    <span>Kart numaralarını (PAN) veritabanı, dosya veya log gibi elektronik ortamlarda saklıyoruz</span>
+                  </span>
                   <input type="checkbox" checked={form.storesCardDataElectronically}
                     onChange={(e) => set({ storesCardDataElectronically: e.target.checked })} />
-                  <span><strong>Elektronik ortamda saklıyoruz</strong><span>Kart numaraları (PAN) veritabanı, dosya veya log gibi elektronik ortamlarda tutuluyor</span></span>
+                  <span className="switch-ui" aria-hidden="true" />
                 </label>
-              </fieldset>
+              </div>
 
-              <fieldset>
-                <legend>Ödemeyi hangi yollarla alıyorsunuz?</legend>
-                <Channel title="E-ticaret" subtitle="Web sitesi veya mobil uygulama üzerinden online tahsilat"
-                  value={form.ecommerce} options={ECOMMERCE} onChange={(v) => set({ ecommerce: v })} />
-                <Channel title="Yüz yüze ödeme (POS)" subtitle="Mağaza veya sahada fiziksel kart terminali kullanımı"
-                  value={form.cardPresent} options={CARD_PRESENT} onChange={(v) => set({ cardPresent: v })} />
-                <Channel title="Posta / telefon siparişi (MOTO)" subtitle="Çağrı merkezi veya sipariş formu üzerinden tahsilat"
-                  value={form.moto} options={MOTO} onChange={(v) => set({ moto: v })} />
-              </fieldset>
+              <div className="card">
+                <h3 className="block-title">Ödeme kanalları</h3>
+                <div className="channels-stack">
+                  <Channel icon="globe" title="E-ticaret"
+                    subtitle="Web sitesi veya mobil uygulama üzerinden online tahsilat"
+                    value={form.ecommerce} options={ECOMMERCE} onChange={(v) => set({ ecommerce: v })} />
+                  <Channel icon="creditCard" title="Yüz yüze ödeme (POS)"
+                    subtitle="Mağaza veya sahada fiziksel kart terminali kullanımı"
+                    value={form.cardPresent} options={CARD_PRESENT} onChange={(v) => set({ cardPresent: v })} />
+                  <Channel icon="phone" title="Posta / telefon siparişi (MOTO)"
+                    subtitle="Çağrı merkezi veya sipariş formu üzerinden tahsilat"
+                    value={form.moto} options={MOTO} onChange={(v) => set({ moto: v })} />
+                </div>
+              </div>
             </>
           )}
         </div>
 
-        <aside className="scope-result" aria-live="polite">
-          <ErrorNote>{error}</ErrorNote>
-          {result ? (
-            <>
-              <h2>Belirlenen SAQ tipi</h2>
-              <p className="saq">SAQ {SAQ_LABEL[result.saqType].split(" (")[0]}</p>
-              {SAQ_LABEL[result.saqType].includes("(") && <p><strong>{SAQ_LABEL[result.saqType].split(" (")[1].replace(")", "")}</strong></p>}
-              <p>{result.explanation}</p>
-              <p><strong>{result.questionCount} gereksinim</strong> değerlendirilecek.</p>
-              <button onClick={() => nav("/survey")}>Ankete geç</button>
-              <p className="soft">Kesin SAQ tipini edinci bankanız onaylar.</p>
-            </>
-          ) : (
-            <>
-              <p>Seçimleriniz bitince size uygun anketi buradan öğrenin.</p>
-              <button disabled={saving} onClick={save}>{saving ? "Hesaplanıyor…" : "SAQ tipini belirle"}</button>
-            </>
-          )}
+        <aside className="scope-rail">
+          <div className="card passport-card">
+            <h3 className="block-title">Özet</h3>
+
+            <dl className="passport-list">
+              <div>
+                <dt>Kurum tipi</dt>
+                <dd>{isSp ? "Servis sağlayıcı" : "Üye işyeri"}</dd>
+              </div>
+              {!isSp && (
+                <>
+                  <div>
+                    <dt>PAN saklama</dt>
+                    <dd>{form.storesCardDataElectronically ? "Evet" : "Hayır"}</dd>
+                  </div>
+                  <div>
+                    <dt>Kanallar</dt>
+                    <dd>{activeChannels.length ? activeChannels.join(", ") : "Seçilmedi"}</dd>
+                  </div>
+                </>
+              )}
+            </dl>
+
+            {error && <div className="error"><Icon name="alert" size={16} /><span>{error}</span></div>}
+
+            {result ? (
+              <div className="saq-passport-result">
+                <div className="saq-stamp">
+                  <span>Uygun anket</span>
+                  <span className="saq-badge">SAQ {SAQ_LABEL[result.saqType]}</span>
+                </div>
+                <p>{result.explanation}</p>
+                <div className="saq-count-box">
+                  <strong>{result.questionCount} gereksinim</strong>
+                  <span>değerlendirme kapsamında</span>
+                </div>
+                <p className="muted small">Kesin SAQ tipini edinci bankanız onaylar.</p>
+                <button className="block" onClick={() => nav("/survey")}>
+                  Beyan Anketine Geç <Icon name="arrowRight" size={16} />
+                </button>
+              </div>
+            ) : (
+              <div className="passport-cta">
+                <button className="block" disabled={saving} onClick={save}>
+                  {saving ? "Hesaplanıyor…" : "SAQ Tipini Belirle"}
+                </button>
+              </div>
+            )}
+          </div>
         </aside>
       </div>
     </section>

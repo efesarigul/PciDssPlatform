@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { authApi } from "../api";
-import { ErrorNote } from "../ui";
+import { Icon, Logo } from "../ui";
 
 export default function Login() {
   const nav = useNavigate();
@@ -29,66 +29,86 @@ export default function Login() {
   const demo = () => run(authApi.demo, "/scope");
   const demoAuditor = () => run(authApi.demoAuditor, "/audit");
 
-  const register = mode === "register";
-
   return (
-    <>
-    <header className="top"><div className="top-line"><strong>PCI DSS Ön Değerlendirme</strong></div></header>
-    <main className="login">
-      <h1>Resmi denetimden önce kendi uyumunuzu görün</h1>
-      <p className="login-intro">Kurumunuzu PCI DSS gereksinimlerine göre kendi beyanınız ve belgelerinizle değerlendirin; eksikleri denetçiden önce siz bulun.</p>
+    <div className="login-screen">
+      <div className="login-wrap">
+        <div className="login-brand">
+          <Logo />
+        </div>
 
-      <div className="login-panel">
-        <h2>{register ? "Hesap oluşturun" : "Giriş yapın"}</h2>
-        <form onSubmit={submit}>
-          {register && (
-            <>
-              <fieldset className="inline-radios">
-                <legend>Hesap türü</legend>
-                {[[false, "Kurum"], [true, "Denetçi"]].map(([v, label]) => (
-                  <label key={label}><input type="radio" name="accountType" checked={form.isAuditor === v} onChange={() => setForm({ ...form, isAuditor: v })} />{label}</label>
-                ))}
-              </fieldset>
-              <label>Ad soyad
-                <input required autoComplete="name" value={form.fullName} onChange={set("fullName")} />
-              </label>
-              <label>{form.isAuditor ? "Denetim firması" : "Kurum adı"}
-                <input required autoComplete="organization" value={form.organizationName} onChange={set("organizationName")} />
-              </label>
-            </>
-          )}
-          <label>E-posta
-            <input type="email" required autoComplete="email" value={form.email} onChange={set("email")} />
-          </label>
-          <label>Parola <span className="soft">(en az 12 karakter)</span>
-            <input type="password" required minLength={12} autoComplete={register ? "new-password" : "current-password"} value={form.password} onChange={set("password")} />
-          </label>
-          <ErrorNote>{error}</ErrorNote>
-          <div className="login-submit">
-            <button disabled={busy}>{busy ? "Bekleyin…" : register ? "Kayıt ol" : "Giriş yap"}</button>
-            <button type="button" className="link" onClick={() => { setMode(register ? "login" : "register"); setError(""); }}>
-              {register ? "Zaten hesabım var" : "Hesap oluştur"}
+        <div className="login-card">
+          <div className="login-head">
+            <h1>{mode === "login" ? "Giriş yapın" : "Hesap oluşturun"}</h1>
+            <p className="muted">
+              {mode === "login"
+                ? "PCI DSS ön değerlendirme çalışma alanınıza devam edin."
+                : form.isAuditor
+                  ? "Kurumların size açtığı beyan ve kanıtları inceleyin."
+                  : "Değerlendirmeye başlamak için kurumunuzu kaydedin."}
+            </p>
+          </div>
+
+          <form className="login-form" onSubmit={submit}>
+            {mode === "register" && (
+              <>
+                <div className="segmented" role="radiogroup" aria-label="Hesap türü">
+                  {[[false, "Kurum"], [true, "Denetçi"]].map(([v, label]) => (
+                    <button key={label} type="button" role="radio" aria-checked={form.isAuditor === v}
+                      className={form.isAuditor === v ? "on" : ""} onClick={() => setForm({ ...form, isAuditor: v })}>{label}</button>
+                  ))}
+                </div>
+                <label>Ad Soyad
+                  <input required value={form.fullName} onChange={set("fullName")} placeholder="Adınız Soyadınız" />
+                </label>
+                <label>{form.isAuditor ? "Denetim Firması" : "Kurum Adı"}
+                  <input required value={form.organizationName} onChange={set("organizationName")}
+                    placeholder={form.isAuditor ? "Örn. Örnek Denetim Ltd." : "Örn. Örnek E-Ticaret A.Ş."} />
+                </label>
+              </>
+            )}
+
+            <label>E-posta
+              <input type="email" required value={form.email} onChange={set("email")} placeholder="ad@kurum.com" />
+            </label>
+            <label>Parola
+              <input type="password" required minLength={12} value={form.password} onChange={set("password")}
+                placeholder="En az 12 karakter" />
+            </label>
+
+            {error && <div className="error"><Icon name="alert" size={16} /><span>{error}</span></div>}
+
+            <button className="block" disabled={busy}>
+              {busy ? "Bekleyin…" : mode === "login" ? "Giriş yap" : "Kayıt ol"}
+            </button>
+          </form>
+
+          <div className="login-divider"><span>veya hızlı inceleme</span></div>
+
+          <div className="demo-grid">
+            <button type="button" className="demo-tile" disabled={busy} onClick={demo}>
+              <Icon name="building" size={16} />
+              <div>
+                <strong>Demo kurum</strong>
+                <span>Hazır örnek veriyle aç</span>
+              </div>
+            </button>
+            <button type="button" className="demo-tile" disabled={busy} onClick={demoAuditor}>
+              <Icon name="shield" size={16} />
+              <div>
+                <strong>Demo denetçi</strong>
+                <span>Denetçi gözüyle incele</span>
+              </div>
             </button>
           </div>
-        </form>
+        </div>
 
-        <p className="demo">
-          Hesabınız yoksa örnek veriyle deneyin:{" "}
-          <button type="button" className="link" disabled={busy} onClick={demo}>Demo kurumu aç</button>{" "}
-          <button type="button" className="link" disabled={busy} onClick={demoAuditor}>Demo denetçiyi aç</button>
+        <p className="login-switch">
+          {mode === "login" ? "Hesabınız yok mu?" : "Zaten hesabınız var mı?"}{" "}
+          <button type="button" className="link" onClick={() => { setMode(mode === "login" ? "register" : "login"); setError(""); }}>
+            {mode === "login" ? "Kayıt olun" : "Giriş yapın"}
+          </button>
         </p>
       </div>
-
-      <h2>Değerlendirme nasıl ilerler?</h2>
-      <table className="steps">
-        <tbody>
-          <tr><td>1</td><th scope="row">Kapsam</th><td>Ödeme kanallarınıza göre SAQ tipiniz belirlenir.</td></tr>
-          <tr><td>2</td><th scope="row">Beyan</th><td>Size uygulanan gereksinimleri yanıtlarsınız.</td></tr>
-          <tr><td>3</td><th scope="row">Kanıt</th><td>Politika ve raporlarınızı ilgili gereksinimlere bağlarsınız.</td></tr>
-          <tr><td>4</td><th scope="row">Gap analizi</th><td>Eksikleri görür, denetçinizin incelemesine açarsınız.</td></tr>
-        </tbody>
-      </table>
-    </main>
-    </>
+    </div>
   );
 }

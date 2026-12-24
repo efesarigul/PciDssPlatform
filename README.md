@@ -106,7 +106,7 @@ Denetim akışı: `Müşteri denetçiye erişim verir → Denetçi kanıtlı bey
 
 Gereksinimleri kurduktan sonra depo klasöründeki **`baslat.bat`** dosyasına çift tıklayın. Paketleri kurar, LocalDB'yi başlatır, backend ve frontend'i ayrı pencerelerde açar ve tarayıcıda http://localhost:5173 adresini açar. Veritabanı ilk açılışta otomatik oluşturulur.
 
-Giriş ekranındaki **"Demo kurumu aç"** butonu hazır verili örnek bir kurum açar (her girişte sıfırlanır). **"Demo denetçiyi aç"** butonu, demo kurumu sıfırlamadan onun beyanlarını denetçi gözüyle açar. `demo/` klasöründe canlı yüklemek için iki örnek kanıt vardır: 1.2.7 için bir tutanak ve 10.4.1 için bir log yönetimi prosedürü.
+Giriş ekranındaki **"Demo kurumla giriş"** butonu hazır verili örnek bir kurum açar (her girişte sıfırlanır). **"Demo denetçiyle giriş"** butonu, demo kurumu sıfırlamadan onun beyanlarını denetçi gözüyle açar. `demo/` klasöründe canlı yüklemek için iki örnek kanıt vardır: 1.2.7 için bir tutanak ve 10.4.1 için bir log yönetimi prosedürü.
 
 ### Gereksinimler
 
@@ -144,7 +144,7 @@ Depo kökündeki `Dockerfile` ve `render.yaml` ile uygulama tek konteynerde (hem
 2. [Render.com](https://render.com) üzerinde **New + → Blueprint** seçip bu GitHub deposunu bağlayın.
 3. Render `render.yaml` dosyasını otomatik okuyup `pcidss-platform` servisini ücretsiz planda kurar ve herkese açık bir `https://....onrender.com` adresi verir.
 
-> **Not:** Render ücretsiz planı 15 dakika istek gelmezse uyku moduna geçer (ilk açılış 30–50 sn sürebilir) ve yeniden başlarken dosya sistemi sıfırlanır. Sunum ve ödev gösterimi için giriş ekranındaki **"Demo kurumu aç"** ve **"Demo denetçiyi aç"** butonları her zaman hazır veriyle çalışır.
+> **Not:** Render ücretsiz planı 15 dakika istek gelmezse uyku moduna geçer (ilk açılış 30–50 sn sürebilir) ve yeniden başlarken dosya sistemi sıfırlanır. Sunum ve ödev gösterimi için giriş ekranındaki **"Demo kurumla giriş"** ve **"Demo denetçiyle giriş"** butonları her zaman hazır veriyle çalışır.
 
 ### Kullanım
 

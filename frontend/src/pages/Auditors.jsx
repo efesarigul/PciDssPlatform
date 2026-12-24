@@ -1,8 +1,9 @@
 import { useEffect, useState } from "react";
 import { auditorsApi } from "../api";
-import { ErrorNote, PageHeader } from "../ui";
+import { Icon, PageHeader } from "../ui";
 
 const fmtDate = (d) => new Date(d).toLocaleDateString("tr-TR", { dateStyle: "medium" });
+const initialsOf = (name = "") => name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join("").toUpperCase();
 
 export default function Auditors() {
   const [list, setList] = useState(null);
@@ -35,27 +36,58 @@ export default function Auditors() {
       <PageHeader title="Denetçiler"
         subtitle="Erişim verdiğiniz denetçiler kanıtlı beyanlarınızı inceleyip onaylar veya reddeder; verinizi değiştiremez." />
 
-      <form className="grant" onSubmit={grant}>
-        <label className="field">Denetçinin e-posta adresi
-          <input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
-        </label>
-        <button disabled={busy}>{busy ? "Ekleniyor…" : "Erişim ver"}</button>
-        <p className="soft">Denetçinin platformda denetçi hesabı açmış olması gerekir.</p>
-        <ErrorNote>{error}</ErrorNote>
-      </form>
+      <div className="auditors-layout">
+        <aside className="auditors-invite-col">
+          <form className="card" onSubmit={grant}>
+            <h3 className="block-title">Denetçi ekle</h3>
+            <label>E-posta adresi
+              <input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="denetci@firma.com" />
+            </label>
+            {error && <div className="error"><Icon name="alert" size={16} /><span>{error}</span></div>}
+            <button className="block" disabled={busy}>
+              {busy ? "Ekleniyor…" : "Erişim ver"}
+            </button>
+            <p className="muted small grant-note">
+              Denetçinin platformda denetçi hesabı açmış olması gerekir.
+            </p>
+          </form>
+        </aside>
 
-      <div className="list-head"><h2>Erişimi olanlar</h2></div>
-      {list === null && !error && <p className="soft">Yükleniyor…</p>}
-      {list?.length === 0 && <p className="nothing">Henüz hiçbir denetçiye erişim vermediniz.</p>}
-      <ul className="rows auditors">
-        {list?.map((a) => (
-          <li key={a.id}>
-            <span className="row-main"><strong>{a.fullName}</strong><span className="soft">{a.firmName}</span></span>
-            <span className="row-main"><span>{a.email}</span><span className="soft">{fmtDate(a.grantedAt)} tarihinden beri</span></span>
-            <button type="button" className="link bad" onClick={() => revoke(a)} aria-label={`${a.fullName} erişimini kaldır`}>Erişimi kaldır</button>
-          </li>
-        ))}
-      </ul>
+        <div className="auditors-list-col">
+          <div className="card table-card">
+            <div className="table-head">
+              <h2>Erişimi olan denetçiler</h2>
+              <div className="table-stats"><span>{list?.length ?? 0} kişi</span></div>
+            </div>
+
+            {list === null && <div className="vault-empty"><p className="muted">Yükleniyor…</p></div>}
+            {list?.length === 0 && (
+              <div className="vault-empty">
+                <Icon name="users" size={22} />
+                <p className="muted">Henüz hiçbir denetçiye erişim vermediniz.</p>
+              </div>
+            )}
+
+            {list && list.length > 0 && (
+              <div className="auditor-cards">
+                {list.map((a) => (
+                  <div key={a.id} className="auditor-row-card">
+                    <span className="auditor-avatar">{initialsOf(a.fullName)}</span>
+                    <div className="auditor-info">
+                      <div className="auditor-name-line">
+                        <strong>{a.fullName}</strong>
+                        <span className="badge">{a.firmName}</span>
+                      </div>
+                      <span className="muted small">{a.email} · {fmtDate(a.grantedAt)}</span>
+                    </div>
+                    <button className="danger sm" onClick={() => revoke(a)}>Kaldır</button>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
     </section>
   );
 }
