@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from "react";
-import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { filesApi, surveyApi } from "../api";
 import { SAQ_LABEL } from "./Scope";
-import { Icon, PageHeader } from "../ui";
+import { ErrorNote, NeedsScope } from "../ui";
 import { presetsFor } from "../presets";
 
 const OPTIONS = [
@@ -20,13 +20,6 @@ export const SECTIONS = {
   7: "Erişimin kısıtlanması", 8: "Kimlik doğrulama", 9: "Fiziksel erişim", 10: "Kayıt ve izleme",
   11: "Güvenlik testleri", 12: "Politika ve programlar",
 };
-
-const toneOf = (val) => (
-  val === "InPlace" ? "ok"
-    : val === "NotInPlace" ? "bad"
-    : val === "InPlaceWithCcw" || val === "NotTested" ? "mid"
-    : val === "NotApplicable" ? "na" : ""
-);
 
 export default function SurveyWizard() {
   const nav = useNavigate();
@@ -56,19 +49,9 @@ export default function SurveyWizard() {
     }).catch((e) => { setError(e.message); setNeedsScope(e.message.includes("Kapsam")); });
   }, []);
 
-  if (needsScope) return (
-    <section>
-      <PageHeader title="Beyan Anketi" />
-      <div className="card empty-state-card">
-        <span className="empty-state-icon"><Icon name="target" size={22} /></span>
-        <h3>Önce kapsamınızı belirleyin</h3>
-        <p className="muted">Size sorulacak PCI DSS gereksinimleri SAQ tipinize göre belirlenir.</p>
-        <Link to="/scope"><button>Kapsam Belirlemeye Git <Icon name="arrowRight" size={16} /></button></Link>
-      </div>
-    </section>
-  );
-  if (error && !questions.length) return <div className="error">{error}</div>;
-  if (!questions.length) return <p className="muted">Yükleniyor…</p>;
+  if (needsScope) return <NeedsScope title="Beyan anketi">Size sorulacak PCI DSS gereksinimleri SAQ tipinize göre belirlenir.</NeedsScope>;
+  if (error && !questions.length) return <ErrorNote>{error}</ErrorNote>;
+  if (!questions.length) return <p className="soft">Yükleniyor…</p>;
 
   const q = questions[step];
   const a = answers[q.id] ?? { value: null, comment: "" };
@@ -99,7 +82,6 @@ export default function SurveyWizard() {
     } catch (err) { setError(err.message); } finally { setUploading(false); }
   };
 
-  const sections = [...new Set(questions.map((x) => x.section))];
   const inSection = questions.filter((x) => x.section === q.section);
   const answeredCount = Object.keys(answers).length;
   const firstUnansweredIdx = questions.findIndex((x) => !answers[x.id]);
@@ -114,166 +96,107 @@ export default function SurveyWizard() {
   };
 
   return (
-    <section>
-      <PageHeader title="Beyan Anketi" badge={`SAQ ${SAQ_LABEL[saq]}`}
-        subtitle="Her cevap kaydedilir; sol menüden istediğiniz bölüme veya gereksinime geçebilirsiniz.">
+    <section className="survey">
+      <aside className="contents">
+        <h1>Beyan anketi</h1>
+        <p>SAQ {SAQ_LABEL[saq]}. {questions.length} gereksinimden {answeredCount} tanesi yanıtlandı.</p>
         {firstUnansweredIdx !== -1 && firstUnansweredIdx !== step && (
-          <button className="ghost sm" onClick={() => setStep(firstUnansweredIdx)}>
-            Boş soruya atla <Icon name="arrowRight" size={14} />
-          </button>
+          <button type="button" className="link" onClick={() => setStep(firstUnansweredIdx)}>İlk boş soruya git</button>
         )}
-      </PageHeader>
-
-      <div className="survey-workbench">
-        <aside className="survey-rail">
-          <div className="card rail-card">
-            <div className="rail-progress">
-              <div className="rail-progress-top">
-                <strong>{answeredCount} / {questions.length}</strong>
-                <span className="muted small">cevaplandı</span>
-              </div>
-              <div className="progress">
-                <div style={{ width: `${(answeredCount / questions.length) * 100}%` }} />
-              </div>
-            </div>
-
-            <div className="rail-sections">
-              {sections.map((s) => {
-                const secQs = questions.filter((x) => x.section === s);
-                const doneCount = secQs.filter((x) => answers[x.id]?.value).length;
-                const allDone = doneCount === secQs.length;
-                const isCurrent = s === q.section;
-                return (
-                  <div key={s} className={`rail-sec ${isCurrent ? "current" : ""}`}>
-                    <button type="button" className="rail-sec-btn"
-                      onClick={() => setStep(questions.findIndex((x) => x.section === s))}>
-                      <span className={`rail-sec-no ${allDone ? "done" : ""}`}>
-                        {allDone ? <Icon name="check" size={12} /> : s}
-                      </span>
-                      <span className="rail-sec-name">{SECTIONS[s] ?? `Ek ${s}`}</span>
-                      <span className="rail-sec-count">{doneCount}/{secQs.length}</span>
-                    </button>
-
-                    {isCurrent && (
-                      <div className="rail-subpills">
-                        {secQs.map((sq) => {
-                          const idx = questions.indexOf(sq);
-                          const tone = toneOf(answers[sq.id]?.value);
-                          return (
-                            <button key={sq.id} type="button"
-                              onClick={() => setStep(idx)}
-                              className={`subpill ${idx === step ? "active" : ""} ${tone}`}
-                              title={sq.requirementTitle}>
-                              {sq.requirementCode}
-                            </button>
-                          );
-                        })}
-                      </div>
-                    )}
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-        </aside>
-
-        <div className="survey-stage">
-          <div className="card question-card">
-            <div className="question-meta">
-              <div className="question-badges">
-                <span className="code">{q.requirementCode}</span>
-                <span className="req-title-pill">{q.requirementTitle}</span>
-                {q.review && !q.review.stale && (
-                  <span className={`badge ${q.review.decision === "Approved" ? "state-approved" : "state-rejected"}`}>
-                    Denetçi: {q.review.decision === "Approved" ? "Onaylandı" : "Reddedildi"}
-                  </span>
-                )}
-              </div>
-              <span className="question-pos">
-                {inSection.indexOf(q) + 1}/{inSection.length} · Toplam {step + 1}/{questions.length}
-              </span>
-            </div>
-
-            <h3>{q.text}</h3>
-            <p className="req-desc">{q.requirementDescription}</p>
-
-            {q.review && !q.review.stale && q.review.decision === "Rejected" && q.review.note && (
-              <div className="error">
-                <Icon name="shield" size={16} />
-                <span><strong>Denetçi notu ({q.review.auditorName}):</strong> {q.review.note}</span>
-              </div>
-            )}
-
-            <div className="answer-tiles">
-              {OPTIONS.map((o) => (
-                <label key={o.value} className={`answer-tile answer-${o.value} ${a.value === o.value ? "selected" : ""}`}>
-                  <input type="radio" name={`q${q.id}`} checked={a.value === o.value} onChange={() => update({ value: o.value })} />
-                  <span className="answer-tile-body">
-                    <strong>{o.label}</strong>
-                    <span>{o.desc}</span>
-                  </span>
-                </label>
-              ))}
-            </div>
-
-            {presets.length > 0 && (
-              <div className="presets">
-                <span className="presets-label">Hazır gerekçeler</span>
-                <div className="presets-list">
-                  {presets.map((p) => (
-                    <button key={p.text} type="button" onClick={() => applyPreset(p.text)}
-                      className={`preset ${p.specific ? "specific" : ""} ${a.comment === p.text ? "on" : ""}`}>
-                      {p.specific && <span className="preset-tag">Özel</span>}
-                      {p.text}
-                    </button>
-                  ))}
-                </div>
-              </div>
-            )}
-
-            <label className="comment-field">
-              <span>{selected?.justify ? "Gerekçe (zorunlu)" : "Açıklama (opsiyonel)"}</span>
-              <textarea ref={commentRef} rows={3} value={a.comment} onChange={(e) => update({ comment: e.target.value })}
-                placeholder={selected?.justify ?? "Mevcut kontrolü kısaca açıklayın…"} />
-            </label>
-
-            {q.evidenceRequired && (a.value === "InPlace" || a.value === "InPlaceWithCcw") && (
-              <div className={`evidence-inline-box ${q.evidenceUploaded ? "ok" : "warn"}`}>
-                <div className="evidence-inline-copy">
-                  <Icon name={q.evidenceUploaded ? "checkCircle" : "file"} size={18} />
-                  <div>
-                    {q.evidenceUploaded
-                      ? <strong>Kanıt belgesi yüklendi.</strong>
-                      : <strong>Beklenen kanıt: {q.evidenceHint}</strong>}
-                    <span>
-                      {q.evidenceUploaded
-                        ? "İsterseniz ek belge yükleyebilirsiniz."
-                        : "Kanıt yüklenmezse Gap Analizinde eksik sayılır."}
-                    </span>
-                  </div>
-                </div>
-                <input ref={fileInputRef} type="file" accept=".pdf,.docx,.txt,.md" hidden onChange={quickUpload} />
-                <button type="button" className="ghost sm" disabled={uploading} onClick={() => fileInputRef.current?.click()}>
-                  <Icon name="upload" size={14} />
-                  {uploading ? "Yükleniyor…" : q.evidenceUploaded ? "Ek belge yükle" : "Kanıt yükle"}
+        <ol>
+          {[...new Set(questions.map((x) => x.section))].map((s) => {
+            const qs = questions.filter((x) => x.section === s);
+            const done = qs.filter((x) => answers[x.id]?.value).length;
+            const current = s === q.section;
+            return (
+              <li key={s}>
+                <button type="button" aria-current={current ? "true" : undefined} onClick={() => setStep(questions.indexOf(qs[0]))}>
+                  <span>{s}.</span><span>{SECTIONS[s] ?? `Ek ${s}`}</span><span className={done === qs.length ? "done" : "left"}>{done}/{qs.length}</span>
                 </button>
-              </div>
-            )}
+                {current && (
+                  <div className="codes">
+                    {inSection.map((sq) => {
+                      const empty = !answers[sq.id]?.value;
+                      return (
+                        <button key={sq.id} type="button" className={empty ? "empty" : ""} aria-current={sq.id === q.id ? "step" : undefined}
+                          title={sq.requirementTitle} aria-label={`${sq.requirementCode} ${sq.requirementTitle}${empty ? ", boş" : ""}`}
+                          onClick={() => setStep(questions.indexOf(sq))}>{sq.requirementCode}</button>
+                      );
+                    })}
+                  </div>
+                )}
+              </li>
+            );
+          })}
+        </ol>
+      </aside>
 
-            {error && <div className="error"><Icon name="alert" size={16} /><span>{error}</span></div>}
+      <article className="question">
+        <header>
+          <p className="soft">Soru {step + 1} / {questions.length}</p>
+          <h2><span className="question-code">{q.requirementCode}</span> {q.requirementTitle}</h2>
+          <p className="asked">{q.text}</p>
+          <p className="soft">{q.requirementDescription}</p>
+        </header>
 
-            <div className="actions">
-              {fromGap
-                ? <button className="ghost" onClick={() => nav("/gap")}><Icon name="arrowLeft" size={16} /> Gap Analizine Dön</button>
-                : <button className="ghost" disabled={step === 0} onClick={() => setStep(step - 1)}><Icon name="arrowLeft" size={16} /> Geri</button>}
-              <button disabled={!a.value || missingJustification || saving} onClick={next}>
-                {saving ? "Kaydediliyor…" : fromGap ? "Kaydet ve Dön" : isLast ? "Bitir, Kanıtlara Geç" : "Kaydet ve İlerle"}
-                {!saving && <Icon name="arrowRight" size={16} />}
+        {q.review && !q.review.stale && (
+          <p className={q.review.decision === "Approved" ? "note" : "note bad"}>
+            <strong>Denetçi {q.review.decision === "Approved" ? "onayladı" : "reddetti"}.</strong>
+            {q.review.decision === "Rejected" && q.review.note && <> {q.review.note} ({q.review.auditorName})</>}
+          </p>
+        )}
+
+        <fieldset>
+          <legend className="sr">Cevabınız</legend>
+          {OPTIONS.map((o) => (
+            <label key={o.value} className="pick">
+              <input type="radio" name={`q${q.id}`} checked={a.value === o.value} onChange={() => update({ value: o.value })} />
+              <span><strong>{o.label}</strong><span>{o.desc}</span></span>
+            </label>
+          ))}
+        </fieldset>
+
+        {presets.length > 0 && (
+          <div className="presets">
+            <p>Hazır bir gerekçeyle başlayın:</p>
+            {presets.map((p) => (
+              <button key={p.text} type="button" aria-pressed={a.comment === p.text} onClick={() => applyPreset(p.text)}>
+                {p.text}{p.specific && <span className="soft"> Bu gereksinime özel</span>}
               </button>
-            </div>
+            ))}
           </div>
+        )}
+
+        <label className="field">
+          {selected?.justify ? "Gerekçe (zorunlu)" : "Açıklama (isteğe bağlı)"}
+          <textarea ref={commentRef} rows={3} value={a.comment} onChange={(e) => update({ comment: e.target.value })}
+            placeholder={selected?.justify ?? "Mevcut kontrolü kısaca açıklayın"} />
+        </label>
+
+        {q.evidenceRequired && (a.value === "InPlace" || a.value === "InPlaceWithCcw") && (
+          <div className="ask-evidence">
+            <p>
+              <strong>{q.evidenceUploaded ? "Kanıt belgesi yüklendi." : `Beklenen kanıt: ${q.evidenceHint}`}</strong>
+              <span className="soft">{q.evidenceUploaded ? "İsterseniz ek belge yükleyebilirsiniz." : "Kanıt yüklenmezse gap analizinde eksik sayılır."}</span>
+            </p>
+            <input ref={fileInputRef} type="file" accept=".pdf,.docx,.txt,.md" hidden onChange={quickUpload} />
+            <button type="button" className="quiet" disabled={uploading} onClick={() => fileInputRef.current?.click()}>
+              {uploading ? "Yükleniyor…" : q.evidenceUploaded ? "Ek belge yükle" : "Kanıt yükle"}
+            </button>
+          </div>
+        )}
+
+        <ErrorNote>{error}</ErrorNote>
+
+        <div className="actions">
+          <button disabled={!a.value || missingJustification || saving} onClick={next}>
+            {saving ? "Kaydediliyor…" : fromGap ? "Kaydet ve dön" : isLast ? "Bitir, kanıtlara geç" : "Kaydet ve ilerle"}
+          </button>
+          {fromGap
+            ? <button type="button" className="link" onClick={() => nav("/gap")}>Gap analizine dön</button>
+            : <button type="button" className="link" disabled={step === 0} onClick={() => setStep(step - 1)}>Önceki soru</button>}
         </div>
-      </div>
+      </article>
     </section>
   );
 }

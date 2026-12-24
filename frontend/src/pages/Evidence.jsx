@@ -2,10 +2,9 @@ import { useCallback, useEffect, useState } from "react";
 import { useDropzone } from "react-dropzone";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { filesApi, surveyApi } from "../api";
-import { Icon, PageHeader } from "../ui";
+import { Filters, PageHeader, Search } from "../ui";
 
 const fmtSize = (b) => (b > 1048576 ? `${(b / 1048576).toFixed(1)} MB` : `${Math.ceil(b / 1024)} KB`);
-const extOf = (name) => (name?.split(".").pop() || "DOSYA").toUpperCase();
 
 export default function Evidence() {
   const nav = useNavigate();
@@ -41,7 +40,6 @@ export default function Evidence() {
   const reqByCode = Object.fromEntries(requirements.map((r) => [r.requirementCode, r]));
   const selectedReq = reqByCode[reqCode];
   const hint = selectedReq?.evidenceHint;
-  const linkedCount = files.filter((f) => f.requirementCode).length;
   const missingReqs = requirements.filter((r) => r.evidenceRequired && !files.some((f) => f.requirementCode === r.requirementCode) &&
     (r.currentAnswer === "InPlace" || r.currentAnswer === "InPlaceWithCcw"));
 
@@ -67,116 +65,74 @@ export default function Evidence() {
     <section>
       <PageHeader title="Kanıtlar"
         subtitle="Politika, rapor ve yapılandırma belgelerinizi ilgili gereksinimle eşleştirerek yükleyin.">
-        <button onClick={() => nav("/gap")}>Gap Analizini Gör <Icon name="arrowRight" size={16} /></button>
+        <button className="quiet" onClick={() => nav("/gap")}>Gap analizini gör</button>
       </PageHeader>
 
-      <div className="vault-layout">
-        <aside className="vault-upload-col">
-          <div className="card vault-upload-card">
-            <h3 className="block-title">Belge yükle</h3>
+      <div className="evidence">
+        <div className="uploader">
+          <h2>Belge yükle</h2>
+          <label className="field">İlgili gereksinim
+            <select value={reqCode} onChange={(e) => setReqCode(e.target.value)}>
+              <option value="">Genel belge (gereksinime bağlanmaz)</option>
+              {requirements.map((r) => (
+                <option key={r.requirementCode} value={r.requirementCode}>{r.requirementCode} · {r.requirementTitle}</option>
+              ))}
+            </select>
+          </label>
+          <p className="soft">{hint ? <>Beklenen kanıt: <strong>{hint}</strong></> : "Kanıt sayılması için listeden bir gereksinim seçin."}</p>
 
-            <label>İlgili gereksinim
-              <select value={reqCode} onChange={(e) => setReqCode(e.target.value)}>
-                <option value="">Genel belge (gereksinime bağlanmaz)</option>
-                {requirements.map((r) => (
-                  <option key={r.requirementCode} value={r.requirementCode}>
-                    {r.requirementCode} · {r.requirementTitle}
-                  </option>
-                ))}
-              </select>
-            </label>
-
-            {hint
-              ? <div className="hint"><Icon name="file" size={16} /><span>Beklenen kanıt: <strong>{hint}</strong></span></div>
-              : <div className="hint neutral"><Icon name="clipboard" size={16} /><span>Kanıt sayılması için listeden bir gereksinim seçin.</span></div>}
-
-            <div {...getRootProps()} className={`dropzone ${isDragActive ? "active" : ""}`}>
-              <input {...getInputProps()} />
-              <span className="drop-icon"><Icon name="upload" size={20} /></span>
-              <strong>{isDragActive ? "Bırakın…" : "Dosyaları sürükleyin veya seçin"}</strong>
-              <span className="muted small">PDF, DOCX, TXT, MD · en fazla 10 MB</span>
-            </div>
-
-            {uploads.map((u) => (
-              <div key={u.name} className={`upload-row ${u.error ? "err" : ""}`}>
-                <span className="file-name">{u.name}</span>
-                {u.error ? <span className="error-text">{u.error}</span>
-                  : <div className="progress small"><div style={{ width: `${u.progress}%` }} /></div>}
-              </div>
-            ))}
-
-            {missingReqs.length > 0 && (
-              <div className="missing-reqs-box">
-                <span className="presets-label">Kanıt bekleyenler ({missingReqs.length})</span>
-                <div className="missing-req-chips">
-                  {missingReqs.slice(0, 10).map((r) => (
-                    <button key={r.requirementCode} type="button"
-                      className={`subpill mid ${reqCode === r.requirementCode ? "active" : ""}`}
-                      onClick={() => setReqCode(r.requirementCode)} title={r.requirementTitle}>
-                      {r.requirementCode}
-                    </button>
-                  ))}
-                </div>
-              </div>
-            )}
+          <div {...getRootProps()} className={`drop ${isDragActive ? "active" : ""}`}>
+            <input {...getInputProps()} />
+            <strong>{isDragActive ? "Bırakın" : "Dosyayı buraya sürükleyin ya da seçin"}</strong>
+            <span>PDF, DOCX, TXT veya MD, en fazla 10 MB</span>
           </div>
-        </aside>
 
-        <div className="vault-list-col">
-          <div className="card table-card">
-            <div className="vault-toolbar">
-              <div>
-                <h2>Yüklenen belgeler</h2>
-                <div className="table-stats">
-                  <span>{files.length} belge</span>
-                  {linkedCount > 0 && <span className="badge verdict-compliant">{linkedCount} bağlı</span>}
-                </div>
-              </div>
-
-              <div className="vault-controls">
-                <div className="search-box">
-                  <Icon name="search" size={15} />
-                  <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Ara…" />
-                </div>
-                <div className="chips">
-                  <button type="button" className={`chip ${tab === "all" ? "on" : ""}`} onClick={() => setTab("all")}>Tümü</button>
-                  <button type="button" className={`chip ${tab === "linked" ? "on" : ""}`} onClick={() => setTab("linked")}>Bağlı</button>
-                  <button type="button" className={`chip ${tab === "general" ? "on" : ""}`} onClick={() => setTab("general")}>Genel</button>
-                </div>
-              </div>
-            </div>
-
-            {visibleFiles.length === 0 ? (
-              <div className="vault-empty">
-                <Icon name="file" size={22} />
-                <p className="muted">{files.length === 0 ? "Henüz belge yüklenmedi." : "Sonuç bulunamadı."}</p>
-              </div>
-            ) : (
-              <div className="artifact-list">
-                {visibleFiles.map((f) => {
-                  const req = f.requirementCode ? reqByCode[f.requirementCode] : null;
-                  return (
-                    <div key={f.id} className="artifact-row">
-                      <span className="ext-badge">{extOf(f.fileName)}</span>
-                      <div className="artifact-main">
-                        <strong className="artifact-name" title={f.fileName}>{f.fileName}</strong>
-                        <span className="artifact-sub">
-                          {req ? req.requirementTitle : f.requirementCode ? `Gereksinim ${f.requirementCode}` : "Genel belge"}
-                        </span>
-                      </div>
-                      <div className="artifact-meta">
-                        {f.requirementCode ? <span className="code">{f.requirementCode}</span> : <span className="muted small">—</span>}
-                        <span className="artifact-size">{fmtSize(f.sizeBytes)}</span>
-                        <span className="artifact-date">{new Date(f.uploadedAt).toLocaleString("tr-TR", { dateStyle: "short", timeStyle: "short" })}</span>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            )}
-          </div>
+          {uploads.map((u) => (
+            <p key={u.name} className={u.error ? "error" : "soft"}>{u.name}: {u.error ?? "yükleniyor…"}</p>
+          ))}
         </div>
+
+        {missingReqs.length > 0 && (
+          <div className="waiting">
+            <h2>{missingReqs.length} gereksinim kanıt bekliyor</h2>
+            <ul>
+              {missingReqs.map((r) => (
+                <li key={r.requirementCode}>
+                  <button type="button" aria-pressed={reqCode === r.requirementCode} onClick={() => setReqCode(r.requirementCode)}>
+                    <span className="num">{r.requirementCode}</span><span>{r.requirementTitle}</span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
       </div>
+
+      <div className="list-head">
+        <h2>Yüklenen belgeler</h2>
+        <Search value={query} onChange={setQuery} label="Belge ara" />
+        <Filters label="Belge türü" value={tab} onChange={setTab} items={[
+          { key: "all", label: "Tümü", count: files.length },
+          { key: "linked", label: "Gereksinime bağlı", count: files.filter((f) => f.requirementCode).length },
+          { key: "general", label: "Genel", count: files.filter((f) => !f.requirementCode).length },
+        ]} />
+      </div>
+
+      {visibleFiles.length === 0 ? (
+        <p className="nothing">{files.length === 0 ? "Henüz belge yüklenmedi." : "Bu aramaya uyan belge yok."}</p>
+      ) : (
+        <ul className="rows files">
+          {visibleFiles.map((f) => (
+            <li key={f.id}>
+              <span className="num">{f.requirementCode ?? "Genel"}</span>
+              <span className="row-main"><strong>{f.fileName}</strong>
+                {f.requirementCode && <span className="soft">{reqByCode[f.requirementCode]?.requirementTitle ?? `Gereksinim ${f.requirementCode}`}</span>}</span>
+              <span className="soft num">{fmtSize(f.sizeBytes)}</span>
+              <span className="soft num">{new Date(f.uploadedAt).toLocaleString("tr-TR", { dateStyle: "short", timeStyle: "short" })}</span>
+            </li>
+          ))}
+        </ul>
+      )}
     </section>
   );
 }

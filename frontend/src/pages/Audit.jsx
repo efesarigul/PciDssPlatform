@@ -1,17 +1,17 @@
 import { useEffect, useState } from "react";
-import { Link, useNavigate, useParams } from "react-router-dom";
+import { Link, useParams } from "react-router-dom";
 import { auditApi } from "../api";
-import { Icon, PageHeader } from "../ui";
+import { ErrorNote, Filters, PageHeader, Search } from "../ui";
 import { SAQ_LABEL } from "./Scope";
 import { ANSWER_LABEL } from "./SurveyWizard";
 
 const fmtDate = (d) => new Date(d).toLocaleString("tr-TR", { dateStyle: "short", timeStyle: "short" });
 
 const STATE = {
-  Ready: { label: "İnceleme bekliyor", cls: "state-ready" },
-  Stale: { label: "Kanıt değişti", cls: "state-stale" },
-  Approved: { label: "Onaylandı", cls: "state-approved" },
-  Rejected: { label: "Reddedildi", cls: "state-rejected" },
+  Ready: { label: "İnceleme bekliyor" },
+  Stale: { label: "Kanıt değişti" },
+  Approved: { label: "Onaylandı" },
+  Rejected: { label: "Reddedildi" },
 };
 const FILTERS = [
   { key: "todo", label: "İncelenecek", match: (s) => s === "Ready" || s === "Stale" },
@@ -21,53 +21,30 @@ const FILTERS = [
 ];
 
 export function AuditOrgs() {
-  const nav = useNavigate();
   const [orgs, setOrgs] = useState(null);
   const [error, setError] = useState("");
   useEffect(() => { auditApi.orgs().then(setOrgs).catch((e) => setError(e.message)); }, []);
 
   return (
     <section>
-      <PageHeader title="Kurumlar"
-        subtitle="Size erişim veren kurumlar ve inceleme bekleyen kanıtlı beyanları." />
-      {error && <div className="error">{error}</div>}
-
-      {orgs === null && !error && <p className="muted">Yükleniyor…</p>}
+      <PageHeader title="Kurumlar" subtitle="Size erişim veren kurumlar ve inceleme bekleyen kanıtlı beyanları." />
+      <ErrorNote>{error}</ErrorNote>
+      {orgs === null && !error && <p className="soft">Yükleniyor…</p>}
       {orgs?.length === 0 && (
-        <div className="card empty-state-card">
-          <span className="empty-state-icon"><Icon name="building" size={22} /></span>
-          <h3>Henüz kurum yok</h3>
-          <p className="muted">Kurumlar kendi panellerindeki "Denetçiler" sayfasından e-posta adresinizle erişim verebilir.</p>
-        </div>
+        <div className="blank"><h2>Henüz kurum yok</h2><p>Kurumlar kendi panellerindeki Denetçiler sayfasından e-posta adresinizle erişim verebilir.</p></div>
       )}
-
-      {orgs && orgs.length > 0 && (
-        <div className="org-portfolio-grid">
+      {orgs?.length > 0 && (
+        <ul className="rows orgs">
           {orgs.map((o) => (
-            <div key={o.organizationId} className="card org-dossier-card" onClick={() => nav(`/audit/${o.organizationId}`)} role="button" tabIndex={0}
-              onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && nav(`/audit/${o.organizationId}`)}>
-              <div className="org-dossier-top">
-                <span className="org-dossier-icon"><Icon name="building" size={19} /></span>
-                {o.saqType ? <span className="code">SAQ {SAQ_LABEL[o.saqType]}</span> : <span className="badge">Kapsam yok</span>}
-              </div>
-
-              <h3 className="org-dossier-name">{o.name}</h3>
-
-              <div className="org-dossier-metrics">
-                <div><span>Kanıtlı</span><strong>{o.evidenced}</strong></div>
-                <div><span>Onaylı</span><strong className="ok-text">{o.approved}</strong></div>
-                <div><span>Reddedilen</span><strong className="error-text">{o.rejected}</strong></div>
-              </div>
-
-              <div className="org-dossier-foot">
-                {o.ready > 0
-                  ? <span className="badge state-ready">{o.ready} bekliyor</span>
-                  : <span className="muted small">Bekleyen yok</span>}
-                <span className="dossier-open-link">Aç <Icon name="arrowRight" size={14} /></span>
-              </div>
-            </div>
+            <li key={o.organizationId}>
+              <Link to={`/audit/${o.organizationId}`}>
+                <span className="row-main"><strong>{o.name}</strong>
+                  <span className="soft">{o.saqType ? `SAQ ${SAQ_LABEL[o.saqType]}` : "Kapsam belirlenmemiş"}, {o.evidenced} kanıtlı beyan, {o.approved} onaylı, {o.rejected} reddedilen</span></span>
+                <span>{o.ready > 0 ? <strong>{o.ready} beyan sizi bekliyor</strong> : <span className="soft">Bekleyen yok</span>}</span>
+              </Link>
+            </li>
           ))}
-        </div>
+        </ul>
       )}
     </section>
   );
@@ -84,13 +61,9 @@ export function AuditReview() {
   const load = () => auditApi.org(orgId).then(setData).catch((e) => setError(e.message));
   useEffect(() => { load(); }, [orgId]);
 
-  if (error && !data) return (
-    <section>
-      <Link to="/audit" className="back-link"><Icon name="arrowLeft" size={14} /> Kurumlar</Link>
-      <div className="error">{error}</div>
-    </section>
-  );
-  if (!data) return <p className="muted">Yükleniyor…</p>;
+  const back = <Link to="/audit" className="back">Bütün kurumlar</Link>;
+  if (error && !data) return <section>{back}<ErrorNote>{error}</ErrorNote></section>;
+  if (!data) return <p className="soft">Yükleniyor…</p>;
 
   const f = FILTERS.find((x) => x.key === filter);
   const count = (key) => data.items.filter((i) => FILTERS.find((x) => x.key === key).match(i.state)).length;
@@ -104,44 +77,20 @@ export function AuditReview() {
 
   return (
     <section>
-      <Link to="/audit" className="back-link"><Icon name="arrowLeft" size={14} /> Kurumlar</Link>
+      {back}
       <PageHeader title={data.name} badge={`SAQ ${SAQ_LABEL[data.saqType]}`}
         subtitle="Kurumun beyanını ve yüklediği belgeleri inceleyin. Ret kararınız kuruma kritik bulgu olarak gösterilir." />
+      <ErrorNote>{error}</ErrorNote>
 
-      <div className="audit-kpi-strip">
-        <div className="card mini-stat"><span>Kanıtlı beyan</span><strong>{data.items.length}</strong></div>
-        <div className="card mini-stat"><span>Bekleyen</span><strong>{count("todo")}</strong></div>
-        <div className="card mini-stat"><span>Onaylanan</span><strong className="ok-text">{count("Approved")}</strong></div>
-        <div className="card mini-stat"><span>Reddedilen</span><strong className="error-text">{count("Rejected")}</strong></div>
-      </div>
-
-      {data.declarationOnly > 0 && (
-        <div className="hint neutral audit-hint">
-          <Icon name="info" size={16} />
-          <span><strong>{data.declarationOnly} gereksinim</strong> yalnızca beyanla işaretlenmiş, henüz kanıt yüklenmemiş.</span>
-        </div>
-      )}
-      {error && <div className="error">{error}</div>}
-
-      <div className="section-head findings-toolbar">
+      <div className="list-head">
         <h2>Kanıtlı beyanlar</h2>
-        <div className="findings-filters">
-          <div className="search-box">
-            <Icon name="search" size={15} />
-            <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Ara…" />
-          </div>
-          <div className="chips">
-            {FILTERS.map((x) => (
-              <button key={x.key} className={`chip ${filter === x.key ? "on" : ""}`} onClick={() => setFilter(x.key)}>
-                {x.label} <b>{count(x.key)}</b>
-              </button>
-            ))}
-          </div>
-        </div>
+        <Search value={query} onChange={setQuery} label="Gereksinim ara" />
+        <Filters label="İnceleme durumu" value={filter} onChange={setFilter} items={FILTERS.map((x) => ({ key: x.key, label: x.label, count: count(x.key) }))} />
       </div>
+      {data.declarationOnly > 0 && <p className="soft">{data.declarationOnly} gereksinim yalnızca beyanla işaretlenmiş, henüz kanıt yüklenmemiş.</p>}
 
-      {visible.length === 0 && <div className="card empty"><Icon name="checkCircle" size={20} /> Bu filtrede kalem yok.</div>}
-      <div className="review-list">
+      {visible.length === 0 && <p className="nothing">Bu filtrede beyan yok.</p>}
+      <div className="reviews">
         {visible.map((item) => (
           <ReviewItem key={item.question.id} item={item} orgId={orgId} open={open === item.question.id}
             onToggle={() => setOpen(open === item.question.id ? null : item.question.id)}
@@ -179,63 +128,46 @@ function ReviewItem({ item, orgId, open, onToggle, onSaved }) {
   };
 
   return (
-    <div className={`review-item ${open ? "open" : ""}`}>
-      <button className="review-head" onClick={onToggle} aria-expanded={open}>
-        <span className={`chev ${open ? "open" : ""}`}>›</span>
-        <span className="code">{q.requirementCode}</span>
-        <span className="review-title">{q.requirementTitle}</span>
-        <span className="muted small nowrap">{files.length} belge</span>
-        <span className={`badge ${st.cls}`}>{st.label}</span>
+    <div className={`review ${open ? "open" : ""}`}>
+      <button type="button" className="review-head" onClick={onToggle} aria-expanded={open}>
+        <span className="num code">{q.requirementCode}</span>
+        <strong>{q.requirementTitle}</strong>
+        <span className="soft">{files.length} belge</span>
+        <span className={`state ${state.toLowerCase()}`}>{st.label}</span>
       </button>
 
       {open && (
         <div className="review-body">
-          <div className="review-grid">
-            <div className="review-block">
-              <h4>Kurum beyanı</h4>
-              <p className="review-q">{q.text}</p>
-              <div className="declared-pill"><strong>{ANSWER_LABEL[q.currentAnswer]}</strong></div>
-              {q.currentComment && <blockquote>{q.currentComment}</blockquote>}
-              {q.evidenceHint && <p className="muted small">Beklenen kanıt: {q.evidenceHint}</p>}
-            </div>
-
-            <div className="review-block">
-              <h4>Belgeler ({files.length})</h4>
-              {files.map((f) => (
-                <div key={f.id} className="doc">
-                  <div className="doc-row">
-                    <Icon name="file" size={16} className="file-icon" />
-                    <span className="file-name" title={f.fileName}>{f.fileName}</span>
-                    <button type="button" className="ghost sm" onClick={() => openFile(f)}>
-                      <Icon name="external" size={13} /> Aç
-                    </button>
-                  </div>
-                  <span className="muted small">{fmtDate(f.uploadedAt)}</span>
-                </div>
-              ))}
-            </div>
+          <div>
+            <h3>Kurumun beyanı</h3>
+            <p>{q.text}</p>
+            <p className="declared">{ANSWER_LABEL[q.currentAnswer]}</p>
+            {q.currentComment && <p>“{q.currentComment}”</p>}
+            {q.evidenceHint && <p className="soft">Beklenen kanıt: {q.evidenceHint}</p>}
           </div>
+          <div>
+            <h3>Belgeler</h3>
+            <ul className="docs">
+              {files.map((f) => (
+                <li key={f.id}><button type="button" className="link" onClick={() => openFile(f)}>{f.fileName}</button><span className="soft num">{fmtDate(f.uploadedAt)}</span></li>
+              ))}
+            </ul>
 
-          {r && (
-            <div className={`review-last ${r.decision === "Approved" ? "ok" : "bad"}`}>
-              <Icon name={r.decision === "Approved" ? "checkCircle" : "alert"} size={16} />
-              <span>
-                <strong>{r.decision === "Approved" ? "Onaylandı" : "Reddedildi"}</strong> · {r.auditorName} · {fmtDate(r.reviewedAt)}
-                {r.stale && <em> · Bu karardan sonra yeni kanıt yüklendi.</em>}
-                {r.note && <span className="review-note">{r.note}</span>}
-              </span>
-            </div>
-          )}
+            {r && (
+              <p className={r.decision === "Approved" ? "note" : "note bad"}>
+                <strong>{r.decision === "Approved" ? "Onaylandı" : "Reddedildi"}.</strong> {r.auditorName}, {fmtDate(r.reviewedAt)}.
+                {r.stale && " Bu karardan sonra yeni kanıt yüklendi."}
+                {r.note && <span>{r.note}</span>}
+              </p>
+            )}
 
-          <div className="review-actions">
-            <label>Denetçi notu <span className="muted small">(ret için zorunlu)</span>
-              <textarea rows={2} value={note} onChange={(e) => setNote(e.target.value)} maxLength={2000}
-                placeholder="Değerlendirme notunuz…" />
+            <label className="field">Denetçi notu (ret için zorunlu)
+              <textarea rows={2} value={note} onChange={(e) => setNote(e.target.value)} maxLength={2000} />
             </label>
-            {error && <div className="error">{error}</div>}
-            <div className="review-buttons">
-              <button type="button" className="danger" disabled={busy} onClick={() => decide("Rejected")}><Icon name="x" size={15} /> Reddet</button>
-              <button type="button" className="approve" disabled={busy} onClick={() => decide("Approved")}><Icon name="check" size={15} /> Onayla</button>
+            <ErrorNote>{error}</ErrorNote>
+            <div className="actions">
+              <button type="button" disabled={busy} onClick={() => decide("Approved")}>Onayla</button>
+              <button type="button" className="quiet bad" disabled={busy} onClick={() => decide("Rejected")}>Reddet</button>
             </div>
           </div>
         </div>

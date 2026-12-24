@@ -6,7 +6,6 @@ import Evidence from "./pages/Evidence";
 import Gap from "./pages/Gap";
 import Auditors from "./pages/Auditors";
 import { AuditOrgs, AuditReview } from "./pages/Audit";
-import { Icon, Logo } from "./ui";
 
 const STEPS = [
   { to: "/scope", label: "Kapsam" },
@@ -29,50 +28,25 @@ function Shell({ children }) {
   const nav = useNavigate();
   const auditor = isAuditor();
   const org = localStorage.getItem("org") ?? "";
-  const initials = org.split(/\s+/).filter((w) => /^[\p{L}]/u.test(w)).slice(0, 2).map((w) => w[0]).join("").toUpperCase();
   const logout = () => { localStorage.clear(); nav("/login"); };
 
   return (
-    <div className="app-frame">
-      <header className="topbar">
-        <div className="topbar-inner">
-          <div className="topbar-left">
-            <Logo />
-            {auditor ? (
-              <nav className="topnav" aria-label="Menü">
-                <NavLink to="/audit" className="topnav-link">Kurumlar</NavLink>
-              </nav>
-            ) : (
-              <nav className="topnav" aria-label="Adımlar">
-                {STEPS.map((s) => (
-                  <NavLink key={s.to} to={s.to} className="topnav-link">
-                    {s.label}
-                  </NavLink>
-                ))}
-              </nav>
-            )}
-          </div>
-
-          <div className="topbar-right">
-            {!auditor && (
-              <NavLink to="/auditors" className="topnav-link subtle-link">
-                <Icon name="users" size={15} />
-                <span>Denetçiler</span>
-              </NavLink>
-            )}
-            <div className="user-chip">
-              <span className="user-avatar">{initials || "K"}</span>
-              <span className="user-org" title={org}>{org}</span>
-              <button className="logout-btn" onClick={logout} title="Çıkış yap" aria-label="Çıkış yap">
-                <Icon name="logout" size={15} />
-              </button>
-            </div>
-          </div>
+    <>
+      <header className="top">
+        <div className="top-line">
+          <strong>PCI DSS Ön Değerlendirme</strong>
+          <span className="org" title={org}>{org}</span>
+          <button type="button" className="link" onClick={logout}>Çıkış yap</button>
         </div>
+        <nav aria-label={auditor ? "Menü" : "Adımlar"}>
+          {auditor
+            ? <NavLink to="/audit">Kurumlar</NavLink>
+            : STEPS.map((s) => <NavLink key={s.to} to={s.to}>{s.label}</NavLink>)}
+          {!auditor && <NavLink to="/auditors">Denetçiler</NavLink>}
+        </nav>
       </header>
-
-      <main className="workspace">{children}</main>
-    </div>
+      <main>{children}</main>
+    </>
   );
 }
 
